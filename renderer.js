@@ -1247,19 +1247,61 @@ function setupEventListeners() {
     }
   };
 
+  // Trigger Native File Dialog for Universal Ingest
+  const triggerUniversalFileDialog = async () => {
+    if (window.api && window.api.selectFile) {
+      const dialogRes = await window.api.selectFile({
+        title: 'Select AirNav NOTAM PDF Document',
+        filters: [{ name: 'NOTAM PDF Document', extensions: ['pdf'] }]
+      });
+      if (!dialogRes || dialogRes.canceled || !dialogRes.filePath) return;
+      await executeUniversalNotamIngest(dialogRes.filePath, dialogRes.name);
+    } else if (universalNotamInput) {
+      universalNotamInput.click();
+    }
+  };
+
+  // Advisory Modal Elements
+  const modalAdvisory = document.getElementById('modal-notam-dev-advisory');
+  const btnCloseAdvisory = document.getElementById('btn-close-notam-advisory');
+  const btnAdvisoryDirect = document.getElementById('btn-advisory-direct-permit');
+  const btnAdvisoryProceed = document.getElementById('btn-advisory-proceed-anyway');
+
+  const closeNotamAdvisoryModal = () => {
+    if (modalAdvisory) modalAdvisory.classList.add('hidden');
+  };
+
+  if (btnCloseAdvisory) btnCloseAdvisory.addEventListener('click', closeNotamAdvisoryModal);
+
+  if (btnAdvisoryDirect) {
+    btnAdvisoryDirect.addEventListener('click', () => {
+      closeNotamAdvisoryModal();
+      showToast("Silakan klik salah satu kartu izin di daftar kiri, lalu gunakan tombol 'Attach NOTAM PDF' di panel inspector.", "info");
+      // Scroll to permit list and highlight slightly
+      const listEl = document.getElementById('permits-list');
+      if (listEl) {
+        listEl.scrollIntoView({ behavior: 'smooth' });
+        listEl.classList.add('ring-2', 'ring-indigo-500');
+        setTimeout(() => listEl.classList.remove('ring-2', 'ring-indigo-500'), 2500);
+      }
+    });
+  }
+
+  if (btnAdvisoryProceed) {
+    btnAdvisoryProceed.addEventListener('click', async () => {
+      closeNotamAdvisoryModal();
+      await triggerUniversalFileDialog();
+    });
+  }
+
   if (btnUniversalNotam) {
-    btnUniversalNotam.addEventListener('click', async (e) => {
+    btnUniversalNotam.addEventListener('click', (e) => {
       e.preventDefault();
-      // Try native Electron file dialog first (bypasses browser input quirks)
-      if (window.api && window.api.selectFile) {
-        const dialogRes = await window.api.selectFile({
-          title: 'Select AirNav NOTAM PDF Document',
-          filters: [{ name: 'NOTAM PDF Document', extensions: ['pdf'] }]
-        });
-        if (!dialogRes || dialogRes.canceled || !dialogRes.filePath) return;
-        await executeUniversalNotamIngest(dialogRes.filePath, dialogRes.name);
-      } else if (universalNotamInput) {
-        universalNotamInput.click();
+      // Show advisory modal first
+      if (modalAdvisory) {
+        modalAdvisory.classList.remove('hidden');
+      } else {
+        triggerUniversalFileDialog();
       }
     });
   }

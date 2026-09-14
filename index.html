@@ -544,11 +544,12 @@
 
         <!-- Universal NOTAM Ingest Input & Button -->
         <input type="file" id="universal-notam-input" accept=".pdf" class="hidden">
-        <button id="btn-universal-notam" title="Auto-match & attach NOTAM to corresponding permits" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all active:scale-95 shrink-0">
+        <button id="btn-universal-notam" title="Auto-match NOTAM (Feature Under Development)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all active:scale-95 shrink-0">
           <svg class="w-4 h-4 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
           </svg>
           <span>Attach NOTAM</span>
+          <span class="text-[9px] bg-amber-400 text-amber-950 px-1.5 py-0.2 rounded-full font-extrabold uppercase ml-0.5 tracking-wider">BETA</span>
         </button>
 
         <!-- Add Permit button -->
@@ -2099,6 +2100,53 @@
 
         <div class="flex justify-end gap-2 pt-2 border-t border-black/5 dark:border-white/10">
           <button id="btn-cancel-ambiguous-notam" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-black/5 dark:hover:bg-white/5">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Modal: Auto NOTAM Feature Advisory (Under Development) -->
+    <div id="modal-notam-dev-advisory" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-white dark:bg-[#1a1622] rounded-3xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div class="flex items-start justify-between">
+          <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center shrink-0 text-amber-600 dark:text-amber-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+          </div>
+          <button id="btn-close-notam-advisory" class="text-gray-400 hover:text-gray-600 dark:hover:text-white text-xl leading-none">&times;</button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-extrabold text-[#2a2334] dark:text-white">Auto-Find NOTAM (Under Development)</h3>
+            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">EXPERIMENTAL</span>
+          </div>
+          <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+            Fitur <b>Auto-Find NOTAM</b> ini saat ini masih dalam tahap pengembangan (<i>under development</i>).
+          </p>
+          <div class="p-3 bg-indigo-50/70 dark:bg-indigo-950/30 rounded-2xl border border-indigo-100 dark:border-indigo-900/40 text-[11px] text-indigo-950 dark:text-indigo-200 space-y-1">
+            <div class="font-bold flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Rekomendasi Terbaik:
+            </div>
+            <p>
+              Sangat disarankan untuk <b>memilih izin (permit) tujuan terlebih dahulu</b> dari daftar, lalu klik tombol <b>"Attach NOTAM PDF"</b> di panel inspector izin tersebut.
+            </p>
+            <p class="text-gray-500 dark:text-gray-400 text-[10px] pt-1">
+              Dengan cara ini, Anda dapat memastikan keabsahan dokumen NOTAM sebelum ditautkan ke profil operator yang bersangkutan.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-black/5 dark:border-white/10">
+          <button id="btn-advisory-direct-permit" class="flex-1 py-2.5 px-4 bg-[#4a5d3e] hover:bg-[#2c3b26] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            Pilih Izin Langsung (Direkomendasikan)
+          </button>
+          <button id="btn-advisory-proceed-anyway" class="py-2.5 px-3 rounded-xl border border-black/10 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5 text-[11px] font-semibold transition-all">
+            Lanjut Auto-Match
+          </button>
         </div>
       </div>
     </div>
