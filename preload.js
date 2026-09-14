@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   loadPermits: () => ipcRenderer.invoke('load-permits'),
   openPDF: (fileName, year) => ipcRenderer.invoke('open-pdf', fileName, year),
   attachNotam: (permitId, localFilePath) => ipcRenderer.invoke('attach-notam', permitId, localFilePath),
+  autoIngestNotam: (localFilePath) => ipcRenderer.invoke('auto-ingest-notam', localFilePath),
   openNotam: (notamFile) => ipcRenderer.invoke('open-notam', notamFile),
   savePermit: (permitData, localFilePath) => ipcRenderer.invoke('save-permit', permitData, localFilePath),
   convertToKml: (filePath) => ipcRenderer.invoke('convert-to-kml', filePath),

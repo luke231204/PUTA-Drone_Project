@@ -2931,6 +2931,57 @@ function renderInspector() {
     });
   }
 
+
+  // =========================================================================
+  // UNIVERSAL AUTO-MATCH NOTAM INGESTION TRIGGER
+  // =========================================================================
+  const btnUniversalNotam = document.getElementById('btn-universal-notam');
+  const universalNotamInput = document.getElementById('universal-notam-input');
+
+  if (btnUniversalNotam && universalNotamInput) {
+    btnUniversalNotam.addEventListener('click', () => universalNotamInput.click());
+    universalNotamInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const filePath = (window.api && window.api.getPathForFile) ? window.api.getPathForFile(file) : (file.path || '');
+      if (!filePath) {
+        showToast("Cannot determine file path.", "error");
+        return;
+      }
+
+      showToast(`Analyzing NOTAM: ${file.name}... Finding matching permits...`, "info");
+
+      try {
+        const res = await window.api.autoIngestNotam(filePath);
+        if (res && res.success) {
+          const names = res.updated_permits.map(p => `${p.operator} (${p.location})`).join(', ');
+          showToast(`Attached ${res.notam_reference} to ${res.updated_count} permit(s): ${names}`, "success");
+
+          // Reload permits
+          if (typeof loadPermitsData === 'function') {
+            await loadPermitsData();
+          }
+
+          // Select first matched permit to open inspector
+          if (res.updated_permits && res.updated_permits.length > 0) {
+            const firstId = res.updated_permits[0].permit_id;
+            const targetPermit = permitsData.find(p => p.permit_id === firstId);
+            if (targetPermit && typeof selectPermit === 'function') {
+              selectPermit(targetPermit);
+            }
+          }
+        } else {
+          showToast(res ? res.error : "Failed to auto-match NOTAM.", "error");
+        }
+      } catch (err) {
+        showToast(`Auto-match error: ${err.message}`, "error");
+      } finally {
+        universalNotamInput.value = '';
+      }
+    });
+  }
+
   // Open Attached NOTAM PDF event handlers (supports both single & multi-notam links)
   const notamLinks = document.querySelectorAll('.notam-doc-link, #notam-reference-link');
   notamLinks.forEach(link => {

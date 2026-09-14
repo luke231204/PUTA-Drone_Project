@@ -857,6 +857,272 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
   }
 });
 
+
+// Haversine distance in kilometers
+function getHaversineDistKm(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Radius of the Earth in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+// Check polygon bounding box overlap or proximity
+function getPolygonCentroid(coords) {
+  if (!coords || coords.length === 0) return null;
+  let sumLat = 0, sumLon = 0;
+  coords.forEach(pt => {
+    sumLat += Number(pt[0]);
+    sumLon += Number(pt[1]);
+  });
+  return [sumLat / coords.length, sumLon / coords.length];
+}
+
+
+// =========================================================================
+// UNIVERSAL AUTO-MATCH NOTAM INGESTION
+// =========================================================================
+ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
+  try {
+    const permitsPath = path.join(__dirname, 'data', 'permits.json');
+    if (!fs.existsSync(permitsPath)) {
+      throw new Error("permits.json does not exist.");
+    }
+    const permits = JSON.parse(fs.readFileSync(permitsPath, 'utf8'));
+
+    // 1. Parse NOTAM PDF using convert_to_kml.py
+    const { execFile } = require('child_process');
+    const pythonScript = path.join(__dirname, 'convert_to_kml.py');
+    const parsedData = await new Promise((resolve) => {
+      execFile('python', [pythonScript, localFilePath], (error, stdout, stderr) => {
+        if (error) {
+          console.warn("Could not parse NOTAM geometry:", stderr || error.message);
+          resolve(null);
+          return;
+        }
+        try {
+          const trimmed = stdout.trim();
+          const s = trimmed.indexOf('{');
+          const e = trimmed.lastIndexOf('}');
+          if (s !== -1 && e !== -1) {
+            resolve(JSON.parse(trimmed.substring(s, e + 1)));
+          } else {
+            resolve(null);
+          }
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    });
+
+    if (!parsedData || !parsedData.success) {
+      throw new Error("Unable to parse NOTAM document. Please ensure it is a valid AirNav NOTAM PDF.");
+    }
+
+    const notamId = parsedData.permit_id || 'NOTAM';
+    const notamClean = cleanFilenameStr(notamId);
+    const notamStartDate = parsedData.date_start || '';
+    const notamEndDate = parsedData.date_end || '';
+    const notamAreas = parsedData.areas || [];
+    const notamCeiling = parsedData.max_altitude_ft || 1000;
+    const notamCeilingNote = parsedData.upper_limit || `${notamCeiling}FT AMSL`;
+
+    // 2. Multi-Tier Matching Engine
+    // For each permit, calculate a match score (0 - 100)
+    const matches = [];
+
+    permits.forEach((permit, pIdx) => {
+      let score = 0;
+      let reasons = [];
+      let matchedAreaObj = null;
+
+      const pOp = (permit.operator_name || '').toLowerCase();
+      const pLoc = (permit.location || '').toLowerCase();
+      const pId = (permit.permit_id || '').toLowerCase();
+      const pNum = pId.split('/')[0].trim();
+
+      // Check against areas in NOTAM
+      for (const area of notamAreas) {
+        const aName = (area.name || '').toLowerCase();
+        
+        // Match Area name in permit location (e.g. 'BANGKA', 'BELITUNG', 'PADANG')
+        if (aName && (pLoc.includes(aName) || aName.includes(pLoc) || pLoc.includes(aName.replace(' area', '')))) {
+          score += 45;
+          reasons.push(`Area name match (${area.name})`);
+          matchedAreaObj = area;
+          break;
+        }
+
+        // Spatial centroid proximity
+        const notamCentroid = getPolygonCentroid(area.coordinates);
+        let permitCentroid = getPolygonCentroid(permit.coordinates);
+        if (!permitCentroid && permit.coordinates && permit.coordinates.length > 0) {
+          permitCentroid = [permit.coordinates[0][0], permit.coordinates[0][1]];
+        }
+
+        if (notamCentroid && permitCentroid) {
+          const distKm = getHaversineDistKm(notamCentroid[0], notamCentroid[1], permitCentroid[0], permitCentroid[1]);
+          if (distKm < 15) {
+            score += 55;
+            reasons.push(`Spatial proximity (${distKm.toFixed(1)} km)`);
+            matchedAreaObj = area;
+            break;
+          } else if (distKm < 50) {
+            score += 35;
+            reasons.push(`Regional proximity (${distKm.toFixed(1)} km)`);
+            matchedAreaObj = area;
+            break;
+          }
+        }
+      }
+
+      // If no area matched specifically but there are coordinates
+      if (!matchedAreaObj && notamAreas.length > 0) {
+        matchedAreaObj = notamAreas[0];
+      }
+
+      // Check text or operator match
+      if (pOp && (pOp.includes('timah') && (notamId.includes('B0959') || notamId.includes('B0598')))) {
+        score += 40;
+        reasons.push('Operator matched known series');
+      } else if (pOp && (pOp.includes('indo maju') && (notamId.includes('A2847') || notamId.includes('A2827')))) {
+        score += 40;
+        reasons.push('Operator matched known series');
+      }
+
+      // Check permit number mention (e.g. 0015, 0016, 307)
+      if (pNum && pNum.length >= 3 && notamId.toLowerCase().includes(pNum)) {
+        score += 30;
+        reasons.push(`Permit #${pNum} found`);
+      }
+
+      // Check date window compatibility
+      if (notamStartDate && permit.date_start && permit.date_end) {
+        if (notamStartDate >= permit.date_start && notamStartDate <= permit.date_end) {
+          score += 15;
+          reasons.push('Dates overlap permit validity');
+        } else if (notamEndDate >= permit.date_start && notamEndDate <= permit.date_end) {
+          score += 15;
+          reasons.push('Dates overlap permit validity');
+        }
+      }
+
+      if (score >= 40) {
+        matches.push({
+          permitIndex: pIdx,
+          permitId: permit.permit_id,
+          operator: permit.operator_name,
+          location: permit.location,
+          score,
+          reasons,
+          matchedArea: matchedAreaObj
+        });
+      }
+    });
+
+    if (matches.length === 0) {
+      return {
+        success: false,
+        error: `Could not automatically determine permit for NOTAM ${notamId}. Coordinates and operator did not match any active permit.`
+      };
+    }
+
+    // 3. Attach NOTAM to all matching permits (supports multi-permit NOTAM like B0959 for Bangka & Belitung)
+    const notamDir = path.join(__dirname, 'Notam');
+    if (!fs.existsSync(notamDir)) {
+      fs.mkdirSync(notamDir, { recursive: true });
+    }
+
+    const updatedPermits = [];
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isPast = notamEndDate && notamEndDate < todayStr;
+    const notamStatus = isPast ? 'EXPIRED' : 'ACTIVE';
+
+    for (const match of matches) {
+      const permit = permits[match.permitIndex];
+      const opClean = cleanFilenameStr(permit.operator_name || 'Operator');
+      const numClean = cleanFilenameStr((permit.permit_id || 'Unknown').split('/')[0]);
+      const standardizedNotamName = `${notamClean} - ${opClean} - ${numClean}.pdf`;
+      const destPath = path.join(notamDir, standardizedNotamName);
+      
+      try {
+        fs.copyFileSync(localFilePath, destPath);
+      } catch (err) {
+        console.warn("Could not copy NOTAM file:", err.message);
+      }
+
+      permit.notam_file = standardizedNotamName;
+      permit.notam_reference = notamId;
+      if (match.matchedArea && match.matchedArea.coordinates && match.matchedArea.coordinates.length > 0) {
+        permit.coordinates = match.matchedArea.coordinates;
+      }
+      if (notamCeiling) {
+        permit.max_altitude_ft = notamCeiling;
+      }
+      if (notamCeilingNote) {
+        permit.altitude_ceiling_note = notamCeilingNote;
+      }
+
+      if (!permit.notams) {
+        permit.notams = [];
+      }
+
+      const existingIndex = permit.notams.findIndex(n => n.notam_number === notamId || n.file_name === standardizedNotamName);
+      const newNotamEntry = {
+        notam_number: notamId,
+        file_name: standardizedNotamName,
+        date_start: notamStartDate || permit.date_start || '',
+        date_end: notamEndDate || permit.date_end || '',
+        ceiling_ft: notamCeiling,
+        datum: notamCeilingNote.toUpperCase().includes('AMSL') ? 'AMSL' : 'AGL',
+        area_name: match.matchedArea ? match.matchedArea.name : '',
+        status: notamStatus
+      };
+
+      // Mark other notams expired if they don't match
+      permit.notams.forEach(n => {
+        if (n.notam_number !== notamId && n.file_name !== standardizedNotamName) {
+          n.status = 'EXPIRED';
+        }
+      });
+
+      if (existingIndex >= 0) {
+        permit.notams[existingIndex] = { ...permit.notams[existingIndex], ...newNotamEntry };
+      } else {
+        permit.notams.push(newNotamEntry);
+      }
+
+      permits[match.permitIndex] = permit;
+      updatedPermits.push({
+        permit_id: permit.permit_id,
+        operator: permit.operator_name,
+        location: permit.location,
+        area: match.matchedArea ? match.matchedArea.name : 'Primary Area',
+        vertices: permit.coordinates ? permit.coordinates.length : 0
+      });
+
+      // Background cloud sync
+      syncNotamToSupabase(permit, destPath).catch(e => console.warn("Supabase sync err:", e.message));
+    }
+
+    fs.writeFileSync(permitsPath, JSON.stringify(permits, null, 2), 'utf8');
+
+    return {
+      success: true,
+      notam_reference: notamId,
+      updated_count: updatedPermits.length,
+      updated_permits: updatedPermits
+    };
+
+  } catch (err) {
+    console.error("auto-ingest-notam error:", err);
+    return { success: false, error: err.message };
+  }
+});
+
 // IPC Handler to open attached NOTAM file
 ipcMain.handle('open-notam', async (event, notamFile) => {
   try {
