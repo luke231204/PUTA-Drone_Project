@@ -657,6 +657,7 @@ function updateUserDisplay() {
   const emailEl = document.getElementById('user-display-email');
   const roleEl = document.getElementById('user-display-role');
   const addPermitBtn = document.getElementById('btn-add-permit');
+  const universalNotamBtn = document.getElementById('btn-universal-notam');
   const adminCard = document.getElementById('portal-card-admin');
   const portalLogoutBtn = document.getElementById('btn-portal-logout');
   const headerLogoutBtn = document.getElementById('btn-header-logout');
@@ -665,6 +666,7 @@ function updateUserDisplay() {
     if (emailEl) emailEl.textContent = "Guest";
     if (roleEl) roleEl.textContent = "Read-Only";
     if (addPermitBtn) addPermitBtn.classList.add('hidden');
+    if (universalNotamBtn) universalNotamBtn.classList.add('hidden');
     if (adminCard) adminCard.classList.add('hidden');
     if (portalLogoutBtn) portalLogoutBtn.classList.add('hidden');
     if (headerLogoutBtn) headerLogoutBtn.classList.add('hidden');
@@ -681,6 +683,10 @@ function updateUserDisplay() {
   if (addPermitBtn) {
     if (isReadWrite) addPermitBtn.classList.remove('hidden');
     else addPermitBtn.classList.add('hidden');
+  }
+  if (universalNotamBtn) {
+    if (isReadWrite) universalNotamBtn.classList.remove('hidden');
+    else universalNotamBtn.classList.add('hidden');
   }
 
   if (adminCard) {
@@ -1203,6 +1209,72 @@ function setupEventListeners() {
   // Add Permit modal listeners
   const btnAdd = document.getElementById('btn-add-permit');
   if (btnAdd) btnAdd.addEventListener('click', openAddPermitModal);
+
+  // Universal Auto-Match NOTAM Ingestion Button (Global)
+  const btnUniversalNotam = document.getElementById('btn-universal-notam');
+  const universalNotamInput = document.getElementById('universal-notam-input');
+
+  const executeUniversalNotamIngest = async (filePath, fileName) => {
+    if (!filePath) return;
+    showToast(`Analyzing NOTAM: ${fileName || 'document'}... Finding matching permits...`, "info");
+    try {
+      const res = await window.api.autoIngestNotam(filePath);
+      if (res && res.success) {
+        const names = res.updated_permits.map(p => `${p.operator} (${p.location})`).join(', ');
+        showToast(`Attached ${res.notam_reference} to ${res.updated_count} permit(s): ${names}`, "success");
+
+        // Reload permits data
+        if (typeof loadPermitsData === 'function') {
+          await loadPermitsData();
+        }
+
+        // Auto-select and inspect the primary matched permit
+        if (res.updated_permits && res.updated_permits.length > 0) {
+          const firstId = res.updated_permits[0].permit_id;
+          const targetPermit = (permitsData || []).find(p => p.permit_id === firstId);
+          if (targetPermit && typeof selectPermit === 'function') {
+            selectPermit(targetPermit);
+          }
+        }
+      } else {
+        showToast(res ? res.error : "Failed to auto-match NOTAM.", "error");
+      }
+    } catch (err) {
+      showToast(`Auto-match error: ${err.message}`, "error");
+    }
+  };
+
+  if (btnUniversalNotam) {
+    btnUniversalNotam.addEventListener('click', async (e) => {
+      e.preventDefault();
+      // Try native Electron file dialog first (bypasses browser input quirks)
+      if (window.api && window.api.selectFile) {
+        const dialogRes = await window.api.selectFile({
+          title: 'Select AirNav NOTAM PDF Document',
+          filters: [{ name: 'NOTAM PDF Document', extensions: ['pdf'] }]
+        });
+        if (!dialogRes || dialogRes.canceled || !dialogRes.filePath) return;
+        await executeUniversalNotamIngest(dialogRes.filePath, dialogRes.name);
+      } else if (universalNotamInput) {
+        universalNotamInput.click();
+      }
+    });
+  }
+
+  if (universalNotamInput) {
+    universalNotamInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const filePath = (window.api && window.api.getPathForFile) ? window.api.getPathForFile(file) : (file.path || '');
+      universalNotamInput.value = '';
+      if (!filePath) {
+        showToast("Cannot determine file path.", "error");
+        return;
+      }
+      await executeUniversalNotamIngest(filePath, file.name);
+    });
+  }
+
 
   const btnClose = document.getElementById('close-add-modal');
   if (btnClose) btnClose.addEventListener('click', closeAddPermitModal);
@@ -2932,55 +3004,7 @@ function renderInspector() {
   }
 
 
-  // =========================================================================
-  // UNIVERSAL AUTO-MATCH NOTAM INGESTION TRIGGER
-  // =========================================================================
-  const btnUniversalNotam = document.getElementById('btn-universal-notam');
-  const universalNotamInput = document.getElementById('universal-notam-input');
 
-  if (btnUniversalNotam && universalNotamInput) {
-    btnUniversalNotam.addEventListener('click', () => universalNotamInput.click());
-    universalNotamInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const filePath = (window.api && window.api.getPathForFile) ? window.api.getPathForFile(file) : (file.path || '');
-      if (!filePath) {
-        showToast("Cannot determine file path.", "error");
-        return;
-      }
-
-      showToast(`Analyzing NOTAM: ${file.name}... Finding matching permits...`, "info");
-
-      try {
-        const res = await window.api.autoIngestNotam(filePath);
-        if (res && res.success) {
-          const names = res.updated_permits.map(p => `${p.operator} (${p.location})`).join(', ');
-          showToast(`Attached ${res.notam_reference} to ${res.updated_count} permit(s): ${names}`, "success");
-
-          // Reload permits
-          if (typeof loadPermitsData === 'function') {
-            await loadPermitsData();
-          }
-
-          // Select first matched permit to open inspector
-          if (res.updated_permits && res.updated_permits.length > 0) {
-            const firstId = res.updated_permits[0].permit_id;
-            const targetPermit = permitsData.find(p => p.permit_id === firstId);
-            if (targetPermit && typeof selectPermit === 'function') {
-              selectPermit(targetPermit);
-            }
-          }
-        } else {
-          showToast(res ? res.error : "Failed to auto-match NOTAM.", "error");
-        }
-      } catch (err) {
-        showToast(`Auto-match error: ${err.message}`, "error");
-      } finally {
-        universalNotamInput.value = '';
-      }
-    });
-  }
 
   // Open Attached NOTAM PDF event handlers (supports both single & multi-notam links)
   const notamLinks = document.querySelectorAll('.notam-doc-link, #notam-reference-link');
