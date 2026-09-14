@@ -79,7 +79,7 @@ def parse_notam_text(full_text):
         if not l_strip:
             continue
         # Check if line looks like an area section title (e.g. 'BELITUNG AREA', 'AREA A4')
-        if re.search(r'\bAREA\b', l_strip, re.IGNORECASE) and not re.search(r'\d{6}[SN]', l_strip):
+        if (re.search(r'\b(AREA|KH\.|BLOK|SEKTOR|ZONE|LOKASI)\b', l_strip, re.IGNORECASE) or (len(l_strip) < 35 and not re.search(r'\d{6}[SN]', l_strip) and not 'COORD' in l_strip.upper() and not 'ACT WILL' in l_strip.upper())) and not re.search(r'\d{6}[SN]', l_strip):
             if current_name and current_lines:
                 coords = []
                 for deg_lat, min_lat, sec_lat, hem_lat, deg_lon, min_lon, sec_lon, hem_lon in notam_coord_regex.findall('\n'.join(current_lines)):

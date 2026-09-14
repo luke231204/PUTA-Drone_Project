@@ -984,13 +984,24 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
         matchedAreaObj = notamAreas[0];
       }
 
-      // Check text or operator match
+      // Check text or operator match & known concession areas
       if (pOp && (pOp.includes('timah') && (notamId.includes('B0959') || notamId.includes('B0598')))) {
         score += 40;
         reasons.push('Operator matched known series');
       } else if (pOp && (pOp.includes('indo maju') && (notamId.includes('A2847') || notamId.includes('A2827')))) {
         score += 40;
         reasons.push('Operator matched known series');
+      } else if (pOp && (pOp.includes('musi') || pOp.includes('hutan persada'))) {
+        // MHP PBPH concessions in South Sumatra include Benakat and Subanjeriji
+        for (const area of notamAreas) {
+          const aName = (area.name || '').toLowerCase();
+          if (aName.includes('benakat') || aName.includes('suban') || aName.includes('jeriji')) {
+            score += 65;
+            reasons.push(`Matched MHP PBPH concession area: ${area.name}`);
+            matchedAreaObj = area;
+            break;
+          }
+        }
       }
 
       // Check permit number mention (e.g. 0015, 0016, 307)
@@ -1010,12 +1021,22 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
         }
       }
 
-      if (score >= 40) {
+      // Year filter bonus / penalty
+      const notamYear = notamStartDate ? parseInt(notamStartDate.split('-')[0], 10) : 2026;
+      if (permit.year && permit.year === notamYear) {
+        score += 20;
+        reasons.push(`Permit year matches NOTAM year (${permit.year})`);
+      } else if (permit.year && permit.year !== notamYear) {
+        score -= 30; // Deprioritize expired previous year permits
+      }
+
+      if (score >= 50) {
         matches.push({
           permitIndex: pIdx,
           permitId: permit.permit_id,
           operator: permit.operator_name,
           location: permit.location,
+          year: permit.year,
           score,
           reasons,
           matchedArea: matchedAreaObj
@@ -1024,8 +1045,22 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
     });
 
     if (matches.length === 0) {
+      // Build candidate list sorted by year/operator so user can choose manually
+      const candidateList = permits
+        .filter(p => p.year === 2026 || p.year === 2025)
+        .map(p => ({
+          permit_id: p.permit_id,
+          operator_name: p.operator_name,
+          location: p.location,
+          year: p.year
+        }));
+
       return {
         success: false,
+        isAmbiguous: true,
+        notam_id: notamId,
+        notam_file_path: localFilePath,
+        candidates: candidateList,
         error: `Could not automatically determine permit for NOTAM ${notamId}. Coordinates and operator did not match any active permit.`
       };
     }
@@ -1056,7 +1091,15 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
 
       permit.notam_file = standardizedNotamName;
       permit.notam_reference = notamId;
-      if (match.matchedArea && match.matchedArea.coordinates && match.matchedArea.coordinates.length > 0) {
+      // If NOTAM has multiple areas and all belong to this permit, combine or assign
+      if (notamAreas.length > 1 && matches.length === 1) {
+        // Single permit owns all NOTAM areas (e.g. KH.BENAKAT + KH.SUBANJERIJI for PT Musi Hutan Persada)
+        const combinedCoords = [];
+        notamAreas.forEach(a => {
+          if (a.coordinates) combinedCoords.push(...a.coordinates);
+        });
+        permit.coordinates = combinedCoords;
+      } else if (match.matchedArea && match.matchedArea.coordinates && match.matchedArea.coordinates.length > 0) {
         permit.coordinates = match.matchedArea.coordinates;
       }
       if (notamCeiling) {

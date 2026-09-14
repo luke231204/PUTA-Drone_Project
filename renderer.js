@@ -1236,6 +1236,9 @@ function setupEventListeners() {
             selectPermit(targetPermit);
           }
         }
+      } else if (res && res.isAmbiguous) {
+        // Show Ambiguity Selection Modal so user can easily pick the right permit
+        openAmbiguousNotamModal(res.notam_id, filePath, res.candidates || permitsData);
       } else {
         showToast(res ? res.error : "Failed to auto-match NOTAM.", "error");
       }
@@ -8537,3 +8540,109 @@ window.handleUlgChartRedraw = handleUlgChartRedraw;
 window.toggleRCHudPanel = toggleRCHudPanel;
 window.ulgRunExportFiles = ulgRunExportFiles;
 window.ulgOpenExportFolder = ulgOpenExportFolder;
+
+
+
+// =========================================================================
+// AMBIGUOUS NOTAM TARGET PERMIT SELECTION MODAL
+// =========================================================================
+let pendingAmbiguousNotam = null;
+
+function openAmbiguousNotamModal(notamId, filePath, candidates) {
+  pendingAmbiguousNotam = { notamId, filePath, candidates };
+  const modal = document.getElementById('modal-notam-ambiguous');
+  const title = document.getElementById('ambiguous-notam-title');
+  const searchInput = document.getElementById('ambiguous-permit-search');
+  if (!modal) return;
+
+  if (title) {
+    title.textContent = `Select target permit for NOTAM ${notamId}:`;
+  }
+  if (searchInput) searchInput.value = '';
+
+  renderAmbiguousCandidates(candidates);
+  modal.classList.remove('hidden');
+}
+
+function closeAmbiguousNotamModal() {
+  const modal = document.getElementById('modal-notam-ambiguous');
+  if (modal) modal.classList.add('hidden');
+  pendingAmbiguousNotam = null;
+}
+
+function renderAmbiguousCandidates(candidates) {
+  const container = document.getElementById('ambiguous-permit-list');
+  if (!container) return;
+
+  if (!candidates || candidates.length === 0) {
+    container.innerHTML = '<div class="text-xs text-gray-400 p-4 text-center">No matching permits found.</div>';
+    return;
+  }
+
+  container.innerHTML = candidates.map(c => `
+    <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-indigo-50/70 dark:hover:bg-indigo-900/30 border border-black/5 dark:border-white/5 transition-all cursor-pointer flex items-center justify-between group" onclick="selectAmbiguousPermitTarget('${c.permit_id}')">
+      <div class="space-y-0.5">
+        <div class="text-xs font-bold text-[#2a2334] dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+          ${c.operator_name || c.operator}
+        </div>
+        <div class="text-[10.5px] text-gray-500 dark:text-gray-400 flex items-center gap-2">
+          <span class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">${c.permit_id}</span>
+          <span>•</span>
+          <span class="truncate max-w-[200px]">${c.location}</span>
+        </div>
+      </div>
+      <button type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold group-hover:scale-105 transition-transform">
+        Attach
+      </button>
+    </div>
+  `).join('');
+}
+
+async function selectAmbiguousPermitTarget(permitId) {
+  if (!pendingAmbiguousNotam || !pendingAmbiguousNotam.filePath) return;
+  const filePath = pendingAmbiguousNotam.filePath;
+  const notamId = pendingAmbiguousNotam.notamId;
+
+  closeAmbiguousNotamModal();
+  showToast(`Attaching NOTAM ${notamId} to permit ${permitId}...`, "info");
+
+  try {
+    const res = await window.api.attachNotam(permitId, filePath);
+    if (res && res.success) {
+      showToast(`Successfully attached NOTAM to ${permitId}!`, "success");
+      if (typeof loadPermitsData === 'function') {
+        await loadPermitsData();
+      }
+      const targetPermit = (permitsData || []).find(p => p.permit_id === permitId);
+      if (targetPermit && typeof selectPermit === 'function') {
+        selectPermit(targetPermit);
+      }
+    } else {
+      showToast(res ? res.error : "Failed to attach NOTAM.", "error");
+    }
+  } catch (err) {
+    showToast(`Error attaching NOTAM: ${err.message}`, "error");
+  }
+}
+
+// Wire modal close buttons and search filter
+document.addEventListener('DOMContentLoaded', () => {
+  const btnClose = document.getElementById('btn-close-ambiguous-notam');
+  const btnCancel = document.getElementById('btn-cancel-ambiguous-notam');
+  const searchInput = document.getElementById('ambiguous-permit-search');
+
+  if (btnClose) btnClose.addEventListener('click', closeAmbiguousNotamModal);
+  if (btnCancel) btnCancel.addEventListener('click', closeAmbiguousNotamModal);
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      if (!pendingAmbiguousNotam) return;
+      const filtered = (pendingAmbiguousNotam.candidates || []).filter(c => {
+        const text = `${c.permit_id} ${c.operator_name || ''} ${c.location || ''}`.toLowerCase();
+        return text.includes(q);
+      });
+      renderAmbiguousCandidates(filtered);
+    });
+  }
+});

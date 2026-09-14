@@ -2076,5 +2076,32 @@
 
   <!-- Main Renderer Logic -->
   <script src="renderer.js"></script>
+
+    <!-- Ambiguity Selection Modal for Auto-Match NOTAM -->
+    <div id="modal-notam-ambiguous" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-white dark:bg-[#1a1622] rounded-3xl p-6 max-w-lg w-full border border-black/10 dark:border-white/10 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
+          <div>
+            <h3 class="text-sm font-extrabold text-[#2a2334] dark:text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
+              Attach NOTAM: Select Permit
+            </h3>
+            <p id="ambiguous-notam-title" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Please select the target permit for this NOTAM:</p>
+          </div>
+          <button id="btn-close-ambiguous-notam" class="text-gray-400 hover:text-gray-600 dark:hover:text-white text-lg">&times;</button>
+        </div>
+
+        <input type="text" id="ambiguous-permit-search" placeholder="Search operator, permit ID, or location..." class="w-full px-3.5 py-2 rounded-xl text-xs bg-gray-50 dark:bg-white/5 border border-black/5 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+        <div id="ambiguous-permit-list" class="max-h-64 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-black/5 dark:border-white/10">
+          <button id="btn-cancel-ambiguous-notam" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-black/5 dark:hover:bg-white/5">Cancel</button>
+        </div>
+      </div>
+    </div>
+
 </body>
 </html>
