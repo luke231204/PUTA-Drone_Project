@@ -870,6 +870,45 @@ function getHaversineDistKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+
+const LOCATION_COORDS_MAP = {
+  "ogan komering ilir": [-3.30, 104.80],
+  "palembang": [-2.99, 104.76],
+  "jambi": [-1.61, 103.61],
+  "bungo": [-1.50, 102.10],
+  "belitung": [-2.73, 107.82],
+  "belitung timur": [-2.88, 108.15],
+  "bangka": [-2.10, 106.10],
+  "muara enim": [-3.65, 103.77],
+  "tanjung enim": [-3.75, 103.80],
+  "swp": [-2.80, 108.05],
+  "bulian jaya": [-1.65, 103.25],
+  "sumatera selatan": [-3.20, 104.20],
+  "padang": [-0.94, 100.35],
+  "kota padang": [-0.94, 100.35],
+  "kayu agung": [-3.39, 104.83],
+  "surveillance sinarmas": [-2.50, 104.00],
+  "musi hutan persada": [-3.58, 103.95],
+  "candi muaro jambi": [-1.477, 103.67],
+  "sengeti": [-1.40, 103.60],
+  "merlung": [-1.26, 103.04],
+  "pesisir selatan": [-1.35, 100.57],
+  "mukomuko": [-2.58, 101.12],
+  "air manjunto": [-2.54, 101.14],
+  "pangkal pinang": [-2.13, 106.11]
+};
+
+function getFallbackPermitCentroid(locStr) {
+  if (!locStr) return null;
+  const normalized = locStr.toLowerCase().trim();
+  for (const [key, coords] of Object.entries(LOCATION_COORDS_MAP)) {
+    if (normalized.includes(key)) {
+      return coords;
+    }
+  }
+  return null;
+}
+
 // Check polygon bounding box overlap or proximity
 function getPolygonCentroid(coords) {
   if (!coords || coords.length === 0) return null;
@@ -961,6 +1000,9 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
         let permitCentroid = getPolygonCentroid(permit.coordinates);
         if (!permitCentroid && permit.coordinates && permit.coordinates.length > 0) {
           permitCentroid = [permit.coordinates[0][0], permit.coordinates[0][1]];
+        }
+        if (!permitCentroid) {
+          permitCentroid = getFallbackPermitCentroid(permit.location);
         }
 
         if (notamCentroid && permitCentroid) {
