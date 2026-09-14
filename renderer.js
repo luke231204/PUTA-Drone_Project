@@ -1231,14 +1231,14 @@ function setupEventListeners() {
         // Auto-select and inspect the primary matched permit
         if (res.updated_permits && res.updated_permits.length > 0) {
           const firstId = res.updated_permits[0].permit_id;
-          const targetPermit = (permitsData || []).find(p => p.permit_id === firstId);
+          const targetPermit = (permits || []).find(p => p.permit_id === firstId);
           if (targetPermit && typeof selectPermit === 'function') {
-            selectPermit(targetPermit);
+            selectPermitCard(targetPermit);
           }
         }
       } else if (res && res.isAmbiguous) {
         // Show Ambiguity Selection Modal so user can easily pick the right permit
-        openAmbiguousNotamModal(res.notam_id, filePath, res.candidates || permitsData);
+        openAmbiguousNotamModal(res.notam_id, filePath, res.candidates || permits);
       } else {
         showToast(res ? res.error : "Failed to auto-match NOTAM.", "error");
       }
@@ -8613,9 +8613,9 @@ async function selectAmbiguousPermitTarget(permitId) {
       if (typeof loadPermitsData === 'function') {
         await loadPermitsData();
       }
-      const targetPermit = (permitsData || []).find(p => p.permit_id === permitId);
+      const targetPermit = (permits || []).find(p => p.permit_id === permitId);
       if (targetPermit && typeof selectPermit === 'function') {
-        selectPermit(targetPermit);
+        selectPermitCard(targetPermit);
       }
     } else {
       showToast(res ? res.error : "Failed to attach NOTAM.", "error");
