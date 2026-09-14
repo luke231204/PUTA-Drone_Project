@@ -1012,11 +1012,15 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
 
       // Check date window compatibility
       if (notamStartDate && permit.date_start && permit.date_end) {
-        if (notamStartDate >= permit.date_start && notamStartDate <= permit.date_end) {
-          score += 15;
+        // High confidence match: Exact date_end alignment
+        if (notamEndDate && permit.date_end && notamEndDate === permit.date_end) {
+          score += 45;
+          reasons.push(`Exact end-date match (${notamEndDate})`);
+        } else if (notamStartDate >= permit.date_start && notamStartDate <= permit.date_end) {
+          score += 20;
           reasons.push('Dates overlap permit validity');
         } else if (notamEndDate >= permit.date_start && notamEndDate <= permit.date_end) {
-          score += 15;
+          score += 20;
           reasons.push('Dates overlap permit validity');
         }
       }
@@ -1045,22 +1049,33 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
     });
 
     if (matches.length === 0) {
-      // Build candidate list sorted by year/operator so user can choose manually
-      const candidateList = permits
-        .filter(p => p.year === 2026 || p.year === 2025)
-        .map(p => ({
+      // Build candidate list sorted by calculated score so the closest permits are on top!
+      const scoredCandidates = permits.map((p, idx) => {
+        let pScore = 0;
+        const pOp = (p.operator_name || '').toLowerCase();
+        const pLoc = (p.location || '').toLowerCase();
+        const notamYear = notamStartDate ? parseInt(notamStartDate.split('-')[0], 10) : 2026;
+
+        if (p.year === notamYear) pScore += 15;
+        if (notamEndDate && p.date_end && notamEndDate === p.date_end) pScore += 35;
+        if (notamStartDate && p.date_start && notamStartDate >= p.date_start && notamStartDate <= p.date_end) pScore += 15;
+        
+        return {
           permit_id: p.permit_id,
           operator_name: p.operator_name,
           location: p.location,
-          year: p.year
-        }));
+          year: p.year,
+          score: pScore
+        };
+      })
+      .sort((a, b) => b.score - a.score);
 
       return {
         success: false,
         isAmbiguous: true,
         notam_id: notamId,
         notam_file_path: localFilePath,
-        candidates: candidateList,
+        candidates: scoredCandidates,
         error: `Could not automatically determine permit for NOTAM ${notamId}. Coordinates and operator did not match any active permit.`
       };
     }
