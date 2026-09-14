@@ -1148,14 +1148,10 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
 
       permit.notam_file = standardizedNotamName;
       permit.notam_reference = notamId;
-      // If NOTAM has multiple areas and all belong to this permit, combine or assign
+      // If NOTAM has multiple areas and all belong to this permit, store as MultiPolygon [ring1, ring2]
       if (notamAreas.length > 1 && matches.length === 1) {
-        // Single permit owns all NOTAM areas (e.g. KH.BENAKAT + KH.SUBANJERIJI for PT Musi Hutan Persada)
-        const combinedCoords = [];
-        notamAreas.forEach(a => {
-          if (a.coordinates) combinedCoords.push(...a.coordinates);
-        });
-        permit.coordinates = combinedCoords;
+        // Single permit owns all NOTAM areas (e.g. AREA 1 + AREA 2 in B0731 for PT Bukit Asam)
+        permit.coordinates = notamAreas.map(a => a.coordinates).filter(c => c && c.length >= 3);
       } else if (match.matchedArea && match.matchedArea.coordinates && match.matchedArea.coordinates.length > 0) {
         permit.coordinates = match.matchedArea.coordinates;
       }
