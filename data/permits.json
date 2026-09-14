@@ -2074,20 +2074,24 @@
     "max_altitude_ft": 655,
     "coordinates": [
       [
-        -0.970161,
-        100.357094
+        -0.970278,
+        100.357222
       ],
       [
-        -0.961436,
-        100.353872
+        -0.961389,
+        100.353889
       ],
       [
-        -0.959086,
-        100.360453
+        -0.959167,
+        100.360556
       ],
       [
-        -0.968572,
-        100.362633
+        -0.968611,
+        100.3625
+      ],
+      [
+        -0.970278,
+        100.357222
       ]
     ],
     "pilot_name": [
@@ -2103,9 +2107,21 @@
     "file_name": "2026 - PT Indo Maju Listrik - Jembatan Siti Nurbaya Kota Tua Padang - AU.307.pdf",
     "markdown_content": "# Drone Operation Permit: PT Indo Maju Listrik\n\n## Cleaned Full Text Content\n\nKEMENTERIAN PERHUBUNGAN\nDIREKTORAT JENDERAL PERHUBUNGAN UDARA\nNomor : AU.307/7/10/DJPU.DNP-2026\nTanggal : 05 Agustus 2026\nHal : Persetujuan Pengoperasian Pesawat Udara Tanpa Awak PT Indo Maju Listrik (Drone Light Show Padang)\n\nLokasi : Jembatan Siti Nurbaya, Kota Tua Padang\nWaktu Pengoperasian : 06 Agustus 2026 - 09 Agustus 2026, 17:00 WIB - 22:00 WIB\nKetinggian Maksimum : 655 ft MSL\nJumlah Drone : 150 Unit Crosstars Agile Bee III\nPilot PUTA : Gilang Pratama Hendri, Olevio\n\nKoordinat Batas Wilayah Pengoperasian (Permit Attachment):\nTitik 1: 0\u00b058'12.58\" S, 100\u00b021'25.54\" E (-0.970161, 100.357094)\nTitik 2: 0\u00b057'41.17\" S, 100\u00b021'13.94\" E (-0.961436, 100.353872)\nTitik 3: 0\u00b057'32.71\" S, 100\u00b021'37.63\" E (-0.959086, 100.360453)\nTitik 4: 0\u00b058'06.86\" S, 100\u00b021'45.48\" E (-0.968572, 100.362633)",
     "created_at": "2026-09-07T14:04:21.989741+00:00",
-    "notam_file": null,
-    "notam_reference": null,
-    "altitude_ceiling_note": "655 ft MSL (Permit Attachment)"
+    "notam_file": "A2847_26 NOTAMR - PT Indo Maju Listrik - AU.307.pdf",
+    "notam_reference": "A2847/26 NOTAMR",
+    "altitude_ceiling_note": "655FT AMSL",
+    "notams": [
+      {
+        "notam_number": "A2847/26 NOTAMR",
+        "file_name": "A2847_26 NOTAMR - PT Indo Maju Listrik - AU.307.pdf",
+        "date_start": "2026-08-06",
+        "date_end": "2026-08-09",
+        "ceiling_ft": 655,
+        "datum": "AMSL",
+        "status": "EXPIRED",
+        "time_window": "06 1054-1900, 07-09 1000-1700 UTC"
+      }
+    ]
   },
   {
     "permit_id": "0283/APPROVAL-PUTA/DNP-2026",

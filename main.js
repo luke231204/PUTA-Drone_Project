@@ -807,14 +807,22 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
       permit.notams = [];
     }
     const existingIndex = permit.notams.findIndex(n => n.notam_number === permit.notam_reference || n.file_name === standardizedNotamName);
+    const notamStartDate = parsedData?.date_start || permit.date_start || '';
+    const notamEndDate = parsedData?.date_end || permit.date_end || '';
+    
+    // Determine status based on current date
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isPast = notamEndDate && notamEndDate < todayStr;
+    const notamStatus = isPast ? 'EXPIRED' : 'ACTIVE';
+
     const newNotamEntry = {
       notam_number: permit.notam_reference,
       file_name: standardizedNotamName,
-      date_start: parsedData?.date_start || new Date().toISOString().split('T')[0],
-      date_end: parsedData?.date_end || permit.date_end || '',
+      date_start: notamStartDate,
+      date_end: notamEndDate,
       ceiling_ft: permit.max_altitude_ft || 1000,
       datum: (permit.altitude_ceiling_note || '').toUpperCase().includes('AMSL') ? 'AMSL' : 'AGL',
-      status: 'ACTIVE'
+      status: notamStatus
     };
 
     // Mark previous notams as expired if they don't match this one

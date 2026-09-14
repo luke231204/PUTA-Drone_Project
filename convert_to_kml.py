@@ -31,9 +31,20 @@ def parse_notam_text(full_text):
     c_m = re.search(r'C\)\s+(\d{10})', full_text)
     d_m = re.search(r'D\)\s+([^\n\r]+)', full_text)
     
-    valid_start = b_m.group(1) if b_m else ""
-    valid_end = c_m.group(1) if c_m else ""
+    raw_start = b_m.group(1) if b_m else ""
+    raw_end = c_m.group(1) if c_m else ""
     daily_sched = d_m.group(1).strip() if d_m else ""
+
+    def format_notam_date(raw_dt):
+        if raw_dt and len(raw_dt) >= 6:
+            yy = "20" + raw_dt[0:2]
+            mm = raw_dt[2:4]
+            dd = raw_dt[4:6]
+            return f"{yy}-{mm}-{dd}"
+        return ""
+
+    valid_start = format_notam_date(raw_start)
+    valid_end = format_notam_date(raw_end)
 
     # 3. Altitude Limits F) and G)
     f_m = re.search(r'F\)\s+([^\n\r]+?)\s+G\)\s+([^\n\r]+)', full_text)
@@ -117,6 +128,8 @@ def parse_notam_text(full_text):
         "is_notam": True,
         "permit_id": notam_no,
         "operator": op_guess,
+        "date_start": valid_start,
+        "date_end": valid_end,
         "valid_start": valid_start,
         "valid_end": valid_end,
         "daily_schedule": daily_sched,
@@ -390,6 +403,9 @@ if __name__ == '__main__':
             "max_altitude_ft": parsed_data["max_altitude_ft"],
             "lower_limit": parsed_data.get("lower_limit", "SFC"),
             "upper_limit": parsed_data.get("upper_limit", f"{parsed_data['max_altitude_ft']}FT AGL"),
+            "date_start": parsed_data.get("date_start", ""),
+            "date_end": parsed_data.get("date_end", ""),
+            "schedule_d": parsed_data.get("schedule_d", ""),
             "coords_count": total_coords,
             "areas": parsed_data.get("areas", []),
             "coordinates": all_flattened_coords,
