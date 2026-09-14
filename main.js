@@ -772,10 +772,12 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
     const destPath = path.join(notamDir, standardizedNotamName);
     fs.copyFileSync(localFilePath, destPath);
 
-    // 4. Update permit fields
+    // 4. Update permit fields and multi-NOTAM record
     permit.notam_file = standardizedNotamName;
+    const notamId = (parsedData && parsedData.permit_id) ? parsedData.permit_id : rawNotamCode;
+    
     if (parsedData && parsedData.success) {
-      permit.notam_reference = parsedData.permit_id || rawNotamCode;
+      permit.notam_reference = notamId;
       if (parsedData.coordinates && parsedData.coordinates.length > 0) {
         // If permit has location Belitung or Bangka, pick the matching area if multi-area
         if (parsedData.areas && parsedData.areas.length > 1) {
@@ -798,6 +800,34 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
       }
     } else {
       permit.notam_reference = notamCodeClean;
+    }
+
+    // Append to multi-NOTAM list if not already recorded
+    if (!permit.notams) {
+      permit.notams = [];
+    }
+    const existingIndex = permit.notams.findIndex(n => n.notam_number === permit.notam_reference || n.file_name === standardizedNotamName);
+    const newNotamEntry = {
+      notam_number: permit.notam_reference,
+      file_name: standardizedNotamName,
+      date_start: parsedData?.date_start || new Date().toISOString().split('T')[0],
+      date_end: parsedData?.date_end || permit.date_end || '',
+      ceiling_ft: permit.max_altitude_ft || 1000,
+      datum: (permit.altitude_ceiling_note || '').toUpperCase().includes('AMSL') ? 'AMSL' : 'AGL',
+      status: 'ACTIVE'
+    };
+
+    // Mark previous notams as expired if they don't match this one
+    permit.notams.forEach(n => {
+      if (n.notam_number !== permit.notam_reference && n.file_name !== standardizedNotamName) {
+        n.status = 'EXPIRED';
+      }
+    });
+
+    if (existingIndex >= 0) {
+      permit.notams[existingIndex] = { ...permit.notams[existingIndex], ...newNotamEntry };
+    } else {
+      permit.notams.push(newNotamEntry);
     }
 
     permits[permitIndex] = permit;

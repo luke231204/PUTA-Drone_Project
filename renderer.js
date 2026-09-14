@@ -2537,16 +2537,31 @@ function renderInspector() {
           <span class="text-gray-500 font-semibold">Attachment Reference</span>
           <span id="pdf-reference-link" class="text-[#4a5d3e] font-semibold hover:underline cursor-pointer truncate max-w-[200px]" title="${permit.file_name}">${permit.file_name}</span>
         </div>
-        ${permit.notam_reference ? `
+        ${permit.notams && permit.notams.length > 0 ? `
+        <div class="space-y-1 pt-1 border-t border-black/5">
+          <div class="text-[10px] uppercase font-bold text-gray-400">Attached NOTAM History (${permit.notams.length})</div>
+          ${permit.notams.map((ntm, nIdx) => `
+            <div class="flex justify-between items-center text-xs py-0.5">
+              <span class="text-gray-500 font-medium flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full ${ntm.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-gray-400'}"></span>
+                ${ntm.notam_number}
+              </span>
+              <span class="notam-doc-link text-indigo-600 font-semibold hover:underline cursor-pointer truncate max-w-[170px]" data-notam-file="${ntm.file_name}" title="${ntm.file_name}">
+                ${ntm.status === 'ACTIVE' ? '<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1 py-0.2 rounded font-bold mr-1">Active</span>' : '<span class="text-[9px] bg-gray-100 text-gray-500 px-1 py-0.2 rounded mr-1">Past</span>'}
+                ${ntm.file_name}
+              </span>
+            </div>
+          `).join('')}
+        </div>` : (permit.notam_reference ? `
         <div class="flex justify-between items-center text-xs">
           <span class="text-gray-500 font-semibold">NOTAM Reference</span>
           <span class="font-mono text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">${permit.notam_reference}</span>
-        </div>` : ''}
+        </div>
         ${permit.notam_file ? `
         <div class="flex justify-between items-center text-xs">
           <span class="text-gray-500 font-semibold">Attached NOTAM</span>
-          <span id="notam-reference-link" class="text-indigo-600 font-semibold hover:underline cursor-pointer truncate max-w-[180px]" title="${permit.notam_file}">${permit.notam_file}</span>
-        </div>` : ''}
+          <span class="notam-doc-link text-indigo-600 font-semibold hover:underline cursor-pointer truncate max-w-[180px]" data-notam-file="${permit.notam_file}" title="${permit.notam_file}">${permit.notam_file}</span>
+        </div>` : ''}` : '')}
       </div>
     </div>
 
@@ -2561,7 +2576,33 @@ function renderInspector() {
         <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
         ${permit.notam_file ? 'Update Attached NOTAM (.pdf)' : 'Attach NOTAM PDF (.pdf)'}
       </button>
-      ${permit.notam_reference ? `
+      ${permit.notams && permit.notams.length > 0 ? `
+      <div class="text-[10px] text-gray-600 bg-white p-2.5 rounded-xl border border-black/5 space-y-2">
+        <div class="flex justify-between items-center font-bold text-gray-700 pb-1 border-b border-gray-100">
+          <span>Active Airspace NOTAM</span>
+          <span class="text-indigo-600 font-mono">${permit.notam_reference}</span>
+        </div>
+        <div class="space-y-1">
+          ${permit.notams.map(ntm => `
+            <div class="p-1.5 rounded-lg ${ntm.status === 'ACTIVE' ? 'bg-indigo-50/70 border border-indigo-100' : 'bg-gray-50 border border-gray-100'} text-[9.5px]">
+              <div class="flex justify-between items-center">
+                <b class="${ntm.status === 'ACTIVE' ? 'text-indigo-900' : 'text-gray-700'}">${ntm.notam_number}</b>
+                <span class="font-extrabold text-[8.5px] px-1.5 py-0.5 rounded ${ntm.status === 'ACTIVE' ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-600'}">${ntm.status}</span>
+              </div>
+              <div class="text-gray-500 flex justify-between mt-0.5">
+                <span>Period: ${ntm.date_start} s/d ${ntm.date_end}</span>
+                <span>${ntm.ceiling_ft} FT ${ntm.datum}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-between font-medium pt-1 text-gray-500 border-t border-gray-100">
+          <span>Current Ceiling:</span> <b class="text-indigo-600">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b>
+        </div>
+        <div class="flex justify-between font-medium text-gray-500">
+          <span>Active Boundary Vertices:</span> <b class="text-emerald-600">${countCoordinatesVertices(permit.coordinates)} points</b>
+        </div>
+      </div>` : (permit.notam_reference ? `
       <div class="text-[10px] text-gray-500 bg-white p-2.5 rounded-xl border border-black/5 space-y-1">
         <div class="flex justify-between font-medium"><span>NOTAM:</span> <b class="text-gray-800">${permit.notam_reference}</b></div>
         <div class="flex justify-between font-medium"><span>Airspace Ceiling:</span> <b class="text-indigo-600">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b></div>
@@ -2572,7 +2613,7 @@ function renderInspector() {
         <div class="flex justify-between font-medium"><span>Airspace Ceiling:</span> <b class="text-emerald-700">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b></div>
         <div class="flex justify-between font-medium"><span>Boundary Vertices:</span> <b class="text-emerald-700">${countCoordinatesVertices(permit.coordinates)} points (From Permit)</b></div>
         <div class="text-[9px] text-emerald-600 italic mt-0.5">AirNav NOTAM pending. You can still attach NOTAM PDF above when published.</div>
-      </div>` : '')}
+      </div>` : ''))}
     </div>
 
     <!-- Real-Time Spatial Conflict Matrix -->
@@ -2890,17 +2931,20 @@ function renderInspector() {
     });
   }
 
-  // Open Attached NOTAM PDF event handler
-  const notamLink = document.getElementById('notam-reference-link');
-  if (notamLink && permit.notam_file) {
-    notamLink.addEventListener('click', async () => {
-      showToast(`Opening NOTAM: ${permit.notam_file}...`, 'info');
-      const res = await window.api.openNotam(permit.notam_file);
+  // Open Attached NOTAM PDF event handlers (supports both single & multi-notam links)
+  const notamLinks = document.querySelectorAll('.notam-doc-link, #notam-reference-link');
+  notamLinks.forEach(link => {
+    link.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const targetFile = link.getAttribute('data-notam-file') || permit.notam_file;
+      if (!targetFile) return;
+      showToast(`Opening NOTAM: ${targetFile}...`, 'info');
+      const res = await window.api.openNotam(targetFile);
       if (res && !res.success) {
         showToast(res.error || "Failed to open NOTAM document", 'error');
       }
     });
-  }
+  });
 
   // Wire up NOTAM upload click trigger
   const btnAttachNotam = document.getElementById('btn-attach-notam');
