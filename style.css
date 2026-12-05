@@ -814,3 +814,538 @@ input[type="submit"]:active {
   transform: scale(0.985);
   transition: transform 0.12s cubic-bezier(0.25, 1, 0.5, 1);
 }
+
+
+/* ============================================================================
+   KELAIKUDARAAN V2 DESIGN SYSTEM OVERRIDES (Inter + Slate-900 / White Surface)
+   ============================================================================ */
+:root {
+  --bg-app:        #f8fafc;
+  --bg-sidebar:    #ffffff;
+  --bg-card:       #ffffff;
+  --bg-input:      #f8fafc;
+  --bg-hover:      #f1f5f9;
+  --bg-selected:   #0f172a;
+
+  --text-primary:   #0f172a;
+  --text-secondary: #1e293b;
+  --text-tertiary:  #64748b;
+  --text-quaternary:#94a3b8;
+
+  --border:        rgba(226, 232, 240, 0.9);
+  --border-strong: #cbd5e1;
+  --border-focus:  #0f172a;
+
+  --blue:          #0f172a;
+  --blue-light:    #f1f5f9;
+  --blue-dark:     #1e293b;
+
+  --green:         #10b981;
+  --orange:        #f59e0b;
+  --red:           #ef4444;
+  --purple:        #2563eb;
+
+  --shadow-xs:     0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm:     0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md:     0 4px 12px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.03);
+  --shadow-focus:  0 0 0 3px rgba(15, 23, 42, 0.12);
+}
+
+body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Kelaikudaraan V2 Collapsible Sidebar */
+#kobu-sidebar {
+  width: 260px;
+  transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#kobu-sidebar.collapsed {
+  width: 72px;
+}
+#kobu-sidebar.collapsed .sidebar-hide-on-collapse {
+  display: none !important;
+}
+#kobu-sidebar.collapsed .sidebar-nav-btn {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+#kobu-sidebar.collapsed #sidebar-collapse-icon {
+  transform: rotate(180deg);
+}
+
+/* Kelaikudaraan V2 Hero Banner */
+.kobu-hero-banner {
+  background: linear-gradient(125deg, #0f172a 0%, #1e293b 54%, #0c4a6e 100%);
+  position: relative;
+  overflow: hidden;
+}
+.kobu-hero-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.22), transparent 52%),
+              radial-gradient(circle at 14% 85%, rgba(16, 185, 129, 0.16), transparent 45%);
+  pointer-events: none;
+}
+
+
+/* ============================================================================
+   MINIMALIST COMPACT GIS HEADER & PERMIT LIST (Kelaikudaraan V2 Refinement)
+   ============================================================================ */
+
+/* 1. Compact 56px GIS Workspace Header */
+#app-workspace-container > header {
+  height: 56px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: none !important;
+  gap: 12px !important;
+}
+
+#app-workspace-container > header #workspace-logo-container {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+#app-workspace-container > header h1 {
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  color: #0f172a !important;
+}
+
+#app-workspace-container > header p {
+  font-size: 9px !important;
+  color: #64748b !important;
+  letter-spacing: 0.06em !important;
+}
+
+/* Compact Header Buttons (Home, Tools, Logout) */
+#app-workspace-container > header button {
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+  border-radius: 8px !important;
+  margin-right: 0 !important;
+  white-space: nowrap !important;
+}
+
+#app-workspace-container > header .gap-6 {
+  gap: 10px !important;
+}
+
+/* Prevent Airspace Status from wrapping vertically */
+#app-workspace-container > header .text-right,
+#app-workspace-container > header [class*="border-r"] {
+  white-space: nowrap !important;
+}
+
+/* Compact inline stat chips (ACTIVE / PENDING / EXPIRED) — never override .hidden dropdowns */
+#app-workspace-container > header .px-3.py-1\.5:not(.hidden),
+#app-workspace-container > header .px-4.py-2:not(.hidden) {
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#app-workspace-container > header [id^="stat-"],
+#app-workspace-container > header .text-lg,
+#app-workspace-container > header .text-xl {
+  font-size: 13px !important;
+  line-height: 1 !important;
+}
+
+/* 2. Minimalist Compact Permit List Sidebar */
+#app-workspace-container > div > aside,
+#permit-sidebar {
+  width: 288px !important;
+  min-width: 288px !important;
+  background: #ffffff !important;
+  border-right: 1px solid rgba(226, 232, 240, 0.9) !important;
+}
+
+/* Compact Search Input & Filter Pills */
+#search-input {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  padding-left: 34px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+#app-workspace-container aside [class*="bg-[#e8eee5]"],
+#app-workspace-container aside [class*="bg-[#f5f6f4]"] {
+  background: #f1f5f9 !important;
+  border-radius: 8px !important;
+  padding: 2px !important;
+}
+
+#app-workspace-container aside button[data-year],
+#app-workspace-container aside button[data-status],
+#app-workspace-container aside .filter-btn {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  font-size: 11px !important;
+  border-radius: 6px !important;
+}
+
+/* Compact Minimalist Permit Cards */
+#permit-list {
+  padding: 8px 10px !important;
+  gap: 8px !important;
+}
+
+#permit-list > div,
+.permit-card {
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  margin-bottom: 6px !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+#permit-list > div:hover,
+.permit-card:hover {
+  border-color: #94a3b8 !important;
+  background-color: #f8fafc !important;
+  transform: none !important;
+}
+
+#permit-list > div h3,
+.permit-card h3 {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  color: #0f172a !important;
+  margin-top: 2px !important;
+  margin-bottom: 2px !important;
+}
+
+#permit-list > div p,
+#permit-list > div span,
+.permit-card p,
+.permit-card span {
+  font-size: 10.5px !important;
+  line-height: 1.35 !important;
+}
+
+#permit-list > div hr,
+#permit-list > div [class*="border-t"] {
+  margin-top: 6px !important;
+  padding-top: 6px !important;
+  border-color: #f1f5f9 !important;
+}
+
+
+/* ============================================================================
+   FULL 9-PASS UI/UX POLISH (Spacing, Color, Typography, Layout, Details, Motion)
+   ============================================================================ */
+
+/* 1. Typography & Tabular Numerals for Aviation Metrics */
+#portal-stat-active,
+#portal-stat-pending,
+#portal-stat-expired,
+[id^="stat-"],
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Refined Thin Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* 3. Auth Gate — Unify to Kelaikudaraan V2 Slate System */
+#auth-gate {
+  background: #f8fafc !important;
+}
+#auth-gate > div {
+  border-radius: 16px !important;
+  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+}
+#auth-tabs {
+  background: #f1f5f9 !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+}
+#auth-tabs button {
+  border-radius: 8px !important;
+}
+#auth-email,
+#auth-password {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+}
+#auth-email:focus,
+#auth-password:focus {
+  background: #ffffff !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08) !important;
+}
+#auth-submit-btn {
+  background: #0f172a !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+}
+#auth-submit-btn:hover {
+  background: #1e293b !important;
+}
+
+/* 4. GIS Map Floating Action Buttons — Crisp & Cohesive */
+#btn-add-permit,
+#btn-open-add-permit {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
+}
+#btn-add-permit:hover,
+#btn-open-add-permit:hover {
+  background: #1e293b !important;
+}
+
+#btn-universal-notam {
+  background: #2563eb !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22) !important;
+}
+#btn-universal-notam:hover {
+  background: #1d4ed8 !important;
+}
+
+/* 5. Bottom Map Floating Toolbar — Clean Minimalist Pill */
+#map-controls-bar,
+.map-bottom-bar {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 5px 8px !important;
+}
+
+/* 6. Inspector Panel & Modals — Crisp Borders & Hierarchy */
+#inspector-panel {
+  border-left: 1px solid rgba(226, 232, 240, 0.9) !important;
+  background: #ffffff !important;
+}
+
+/* 7. Subtle Accessible Focus Rings & Fast Micro-Motion */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a !important;
+}
+
+button, a, input, select {
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
+/* ============================================================================
+   PURE DARK OLED OVERRIDES (html.dark) — #000000 / #0A0A0A / #141414 / #262626
+   ============================================================================ */
+html.dark body,
+html.dark #kobu-app-shell,
+html.dark #portal-container,
+html.dark #app-workspace-container {
+  background-color: #000000 !important;
+  color: #f5f5f5 !important;
+}
+
+/* OLED Persistent Sidebar */
+html.dark #kobu-sidebar {
+  background-color: #000000 !important;
+  border-right-color: #1f1f1f !important;
+}
+html.dark #kobu-sidebar .border-slate-200\/80,
+html.dark #kobu-sidebar .border-slate-200\/90 {
+  border-color: #1f1f1f !important;
+}
+html.dark #kobu-sidebar .text-slate-900,
+html.dark #kobu-sidebar #user-display-email {
+  color: #ffffff !important;
+}
+html.dark #kobu-sidebar .text-slate-600,
+html.dark #kobu-sidebar .text-slate-500 {
+  color: #a3a3a3 !important;
+}
+html.dark #kobu-sidebar .sidebar-nav-btn:hover {
+  background-color: #141414 !important;
+  color: #ffffff !important;
+}
+html.dark #kobu-sidebar .sidebar-nav-btn.bg-slate-900 {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+html.dark #kobu-sidebar .bg-slate-50\/60,
+html.dark #sidebar-module-search {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #ffffff !important;
+}
+html.dark #sidebar-user-avatar {
+  background-color: #262626 !important;
+  color: #ffffff !important;
+}
+
+/* OLED Top Header */
+html.dark #app-workspace-container > header,
+html.dark #portal-container header {
+  background-color: #000000 !important;
+  border-bottom-color: #1f1f1f !important;
+  color: #f5f5f5 !important;
+}
+html.dark #app-workspace-container > header h1,
+html.dark #portal-container header .text-slate-900 {
+  color: #ffffff !important;
+}
+html.dark #app-workspace-container > header p,
+html.dark #app-workspace-container > header button {
+  color: #d4d4d4 !important;
+  border-color: #262626 !important;
+}
+html.dark #app-workspace-container > header button:hover {
+  background-color: #141414 !important;
+  color: #ffffff !important;
+}
+
+/* OLED Permit List Sidebar & Filter Controls */
+html.dark #app-workspace-container > div > aside,
+html.dark #permit-sidebar,
+html.dark #inspector-panel {
+  background-color: #000000 !important;
+  border-color: #1f1f1f !important;
+  color: #f5f5f5 !important;
+}
+html.dark #search-input {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #ffffff !important;
+}
+html.dark #search-input::placeholder {
+  color: #737373 !important;
+}
+html.dark #app-workspace-container aside [class*="bg-[#e8eee5]"],
+html.dark #app-workspace-container aside [class*="bg-[#f5f6f4]"] {
+  background-color: #0a0a0a !important;
+  border: 1px solid #1f1f1f !important;
+}
+html.dark #app-workspace-container aside button[data-year],
+html.dark #app-workspace-container aside button[data-status],
+html.dark #app-workspace-container aside .filter-btn {
+  color: #a3a3a3 !important;
+}
+html.dark #app-workspace-container aside button[data-year].bg-white,
+html.dark #app-workspace-container aside button[data-status].bg-white,
+html.dark #app-workspace-container aside .filter-btn.bg-white,
+html.dark #app-workspace-container aside button[class*="bg-"] {
+  background-color: #262626 !important;
+  color: #ffffff !important;
+}
+
+/* OLED Permit Cards (Override any legacy olive-green dark card rules) */
+html.dark #permit-list > div,
+html.dark .permit-card,
+html.dark #permit-list .permit-card {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #f5f5f5 !important;
+}
+html.dark #permit-list > div:hover,
+html.dark .permit-card:hover {
+  background-color: #141414 !important;
+  border-color: #404040 !important;
+}
+html.dark #permit-list > div h3,
+html.dark .permit-card h3 {
+  color: #ffffff !important;
+}
+html.dark #permit-list > div p,
+html.dark #permit-list > div span,
+html.dark .permit-card p,
+html.dark .permit-card span {
+  color: #a3a3a3 !important;
+}
+html.dark #permit-list > div [class*="border-t"] {
+  border-color: #1f1f1f !important;
+}
+
+/* OLED Bottom Bar & Floating Controls */
+html.dark #map-controls-bar,
+html.dark .map-bottom-bar {
+  background: rgba(0, 0, 0, 0.9) !important;
+  border-color: #262626 !important;
+}
+html.dark #btn-add-permit,
+html.dark #btn-open-add-permit {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+/* OLED Dashboard Overview Cards */
+html.dark #portal-container .bg-white {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+}
+html.dark #portal-container .text-slate-900 {
+  color: #ffffff !important;
+}
+html.dark #portal-container .text-slate-500,
+html.dark #portal-container .text-slate-600 {
+  color: #a3a3a3 !important;
+}
+html.dark #portal-container .bg-slate-50\/50 {
+  background-color: #121212 !important;
+  border-color: #262626 !important;
+}
+
+
+/* OLED All Modals & Permit Sidebar Footer */
+html.dark [id$="-modal"] > div,
+html.dark .modal-content {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #f5f5f5 !important;
+}
+html.dark [id$="-modal"] .bg-gray-50,
+html.dark [id$="-modal"] .bg-slate-50,
+html.dark [id$="-modal"] [class*="bg-[#"] {
+  background-color: #121212 !important;
+  border-color: #262626 !important;
+}
+html.dark #app-workspace-container aside > div:last-child,
+html.dark #app-workspace-container aside footer {
+  background-color: #000000 !important;
+  border-top-color: #1f1f1f !important;
+  color: #737373 !important;
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PUTA-Monitor: Region VI Drone Permission Visualizer & Airspace Dashboard</title>
-  <link rel="icon" type="image/png" href="Logo/logo drone new.png">
+  <link rel="icon" type="image/png" href="Logo/NEWLOGO PUTA APP.png">
   
   <!-- Leaflet GIS Map CSS for main dashboard -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -12,6 +12,7 @@
   
   <!-- Custom Styles -->
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="kobu-enterprise.css" />
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -46,7 +47,7 @@
       <!-- Header / Logo -->
       <div class="flex flex-col items-center text-center">
         <div class="w-16 h-16 rounded-[20px] overflow-hidden shadow-md border border-black/5 mb-4">
-          <img src="Logo/logo drone new.png" alt="PUTA Logo" class="w-full h-full object-cover">
+          <img src="Logo/NEWLOGO PUTA APP.png" alt="PUTA Logo" class="w-full h-full object-cover">
         </div>
         <h2 id="auth-title" class="text-2xl font-extrabold text-[#2a2334] tracking-tight">Access PUTA-Monitor</h2>
         <p id="auth-subtitle" class="text-xs text-gray-500 mt-1">Enter your credentials to access the airspace visualizer.</p>
@@ -121,262 +122,974 @@
     </div>
   </div>
 
-  <!-- Portal Landing Page Container — White Apple Style -->
-  <div id="portal-container" class="flex-1 flex flex-col overflow-hidden bg-[#f5f6f4] select-none">
-    
-    <!-- Topbar -->
-    <nav class="h-14 bg-white/80 backdrop-blur-md border-b border-black/[0.06] px-8 flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-3">
-        <div id="nav-logo-container" class="w-8 h-8 rounded-xl overflow-hidden shadow-sm border border-black/5 shrink-0 transition-all duration-300">
-          <img src="Logo/logo drone new.png" alt="PUTA Logo" class="w-full h-full object-cover">
+  <!-- Portal Landing Page Container — Kelaikudaraan V2 Enterprise Layout -->
+  <!-- Persistent Kelaikudaraan V2 App Shell -->
+  <div id="kobu-app-shell" class="flex-1 flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900">
+
+    <!-- Left Collapsible Sidebar (260px — Kelaikudaraan Enterprise Architecture) -->
+    <aside id="kobu-sidebar" class="bg-white border-r border-slate-200/90 shadow-xs flex flex-col shrink-0 z-20 h-full select-none">
+      <!-- Brand Header -->
+      <div class="h-14 px-4 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="window.switchKobuView && window.switchKobuView('dashboard')">
+          <div id="nav-logo-container" class="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shadow-2xs shrink-0">
+            <img src="Logo/NEWLOGO PUTA APP.png" alt="PUTA Logo" class="w-full h-full object-cover">
+          </div>
+          <div class="sidebar-hide-on-collapse min-w-0">
+            <div class="text-sm font-bold text-slate-900 tracking-tight truncate leading-tight">PUTA-Monitor</div>
+            <div class="text-[10px] font-medium text-slate-500 truncate">OBU Wilayah VI - Padang</div>
+          </div>
         </div>
-        <span class="text-sm font-bold text-[#2a2334] tracking-tight">PUTA-Monitor</span>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">v1.6.0</span>
-        <!-- Interactive Check Update Button -->
-        <button id="btn-check-update" onclick="checkAppUpdates(true)" class="flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 border border-black/5 hover:border-emerald-200 px-2 py-0.5 rounded-full transition-all active:scale-95" title="Check GitHub for newer releases & changelogs">
-          <svg id="icon-update-spin" class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span id="text-check-update">Check Update</span>
+        <button id="btn-toggle-sidebar" type="button" title="Ciutkan sidebar" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0">
+          <svg id="sidebar-collapse-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+          </svg>
         </button>
       </div>
-      <div class="text-[10px] font-bold text-[#b45309] uppercase tracking-widest hidden md:block">
-        Kantor Otoritas Bandar Udara Wilayah VI Padang
-      </div>
-      <div class="flex items-center gap-3">
-        <div class="text-right">
-          <div id="user-display-email" class="text-[10px] font-bold text-[#2a2334] max-w-[150px] truncate">-</div>
-          <div id="user-display-role" class="text-[8px] font-extrabold uppercase text-[#b45309] tracking-wider mt-0.5">-</div>
+
+      <!-- Quick Module Search -->
+      <div class="p-3 sidebar-hide-on-collapse">
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="sidebar-module-search" type="text" placeholder="Cari modul..." class="w-full bg-slate-50 border border-slate-200/90 rounded-lg pl-8 pr-11 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-400 transition-all" />
+          <kbd class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 bg-white border border-slate-200 rounded px-1.5 py-0.5">Ctrl+K</kbd>
         </div>
-        <button id="btn-portal-logout" class="px-2.5 py-1 text-[10px] font-bold text-red-500 hover:text-white hover:bg-red-500/90 border border-red-200 rounded-lg transition-all hidden" title="Sign Out">
-          Logout
-        </button>
       </div>
-    </nav>
 
-    <!-- Hero Section -->
-    <div class="flex flex-col items-center pt-12 pb-8 px-6 text-center portal-hero-animate">
-      <!-- Logo Badge -->
-      <div id="hero-logo-container" class="w-20 h-20 rounded-[22px] overflow-hidden shadow-xl border border-black/5 mb-6 hover:scale-105 transition-all duration-300 cursor-default">
-        <img src="Logo/logo drone new.png" alt="PUTA Logo" class="w-full h-full object-cover">
-      </div>
-      <h1 class="text-4xl font-extrabold tracking-tight text-[#2a2334] leading-tight mb-3">
-        Drone Airspace Control
-      </h1>
-      <p class="text-sm text-[#464255] font-medium max-w-md leading-relaxed">
-        Unified platform for permit management, telemetry analysis, and Indonesian aviation regulatory compliance.
-      </p>
-    </div>
-
-    <!-- Expanded System Status Dashboard Panel -->
-    <div class="max-w-5xl mx-auto w-full px-6 mb-8 select-none portal-hero-animate" style="animation-delay: 0.05s;">
-      <div class="bg-white dark:bg-[#1c1c1e] border border-black/[0.06] dark:border-white/10 rounded-3xl p-6 md:p-8 flex flex-col lg:flex-row items-stretch justify-between gap-6 shadow-md shadow-black/[0.02]">
-        
-        <!-- Left: Status & Authority Summary -->
-        <div class="flex flex-col justify-between space-y-4 lg:w-2/5 shrink-0">
-          <div class="space-y-2.5">
-            <div class="flex items-center gap-2">
-              <span class="relative flex h-3 w-3">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+      <!-- Grouped Navigation -->
+      <nav class="flex-1 overflow-y-auto px-3 py-1.5 space-y-4">
+        <!-- Group 1: NAVIGASI UTAMA -->
+        <div>
+          <div class="sidebar-hide-on-collapse px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Navigasi Utama</div>
+          <div class="space-y-0.5">
+            <button type="button" data-kobu-nav="dashboard" class="sidebar-nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-900 text-white shadow-2xs transition-all duration-150">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+              <span class="sidebar-hide-on-collapse truncate">Dashboard</span>
+            </button>
+            <button type="button" data-kobu-nav="infographic" class="sidebar-nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all duration-150">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span class="sidebar-hide-on-collapse truncate">Infographic</span>
               </span>
-              <span class="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">System Online</span>
+              <span class="sidebar-hide-on-collapse text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80">REPORT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 2: PENGAWASAN & PENGENDALIAN -->
+        <div>
+          <div class="sidebar-hide-on-collapse px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pengawasan &amp; Pengendalian</div>
+          <div class="space-y-1">
+            <!-- Accordion 1: Pengawasan Ruang Udara -->
+            <button type="button" data-kobu-accordion="pengawasan-sub" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L16 4m0 13V4m0 0L9 7"/></svg>
+                <span class="sidebar-hide-on-collapse truncate">Pengawasan</span>
+              </span>
+              <svg class="sidebar-hide-on-collapse w-3.5 h-3.5 text-slate-400 transition-transform duration-150 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="pengawasan-sub" class="sidebar-hide-on-collapse pl-5 space-y-0.5 border-l border-slate-200/80 ml-4">
+              <button type="button" data-kobu-nav="gis" class="sidebar-nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all">
+                <span class="truncate">GIS Airspace Map</span>
+              </button>
+              <button type="button" data-kobu-nav="registry" class="sidebar-nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all">
+                <span class="truncate">Data Lengkap Izin</span>
+                <span id="sidebar-badge-total-permits" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">53</span>
+              </button>
+              <button type="button" data-kobu-nav="adsb" class="sidebar-nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all">
+                <span class="truncate">ADS-B Live Radar</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+              </button>
             </div>
-            <h2 class="text-xl font-extrabold text-[#2a2334] dark:text-white tracking-tight leading-tight">Region VI Airspace Secure</h2>
-            <p class="text-xs text-[#464255] dark:text-gray-400 leading-relaxed font-medium">
-              Live status dashboard and safety compliance tracker for drone flight operations under OTBAN Wilayah VI Padang authority.
+
+            <!-- Accordion 2: Pengendalian & Evaluasi -->
+            <button type="button" data-kobu-accordion="pengendalian-sub" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors mt-1">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                <span class="sidebar-hide-on-collapse truncate">Pengendalian &amp; Audit</span>
+              </span>
+              <svg class="sidebar-hide-on-collapse w-3.5 h-3.5 text-slate-400 transition-transform duration-150 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="pengendalian-sub" class="sidebar-hide-on-collapse pl-5 space-y-0.5 border-l border-slate-200/80 ml-4">
+              <button type="button" data-kobu-nav="analytics" class="sidebar-nav-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all truncate">Analytics &amp; Tren</button>
+              <button type="button" data-kobu-nav="telemetry" class="sidebar-nav-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all truncate">Flight Telemetry</button>
+              <button type="button" data-kobu-nav="ulg" class="sidebar-nav-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all truncate">ULog Flight Studio</button>
+              <button type="button" data-kobu-nav="kml" class="sidebar-nav-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all truncate">KML &amp; NOTAM OCR</button>
+              <button type="button" data-kobu-nav="regulations" class="sidebar-nav-btn w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all truncate">Regulasi CASR 107</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Group 3: SISTEM & PENGATURAN -->
+        <div>
+          <div class="sidebar-hide-on-collapse px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sistem &amp; Pengaturan</div>
+          <div class="space-y-0.5">
+            <button type="button" data-kobu-nav="settings" class="sidebar-nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all duration-150">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span class="sidebar-hide-on-collapse truncate">Pengaturan</span>
+            </button>
+            <button type="button" data-kobu-nav="author" class="sidebar-nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all duration-150">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+              <span class="sidebar-hide-on-collapse truncate">Profil &amp; Lisensi</span>
+            </button>
+            <button type="button" id="sidebar-nav-admin" data-kobu-nav="admin" class="sidebar-nav-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-all duration-150 hidden">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              <span class="sidebar-hide-on-collapse truncate">Admin Control Panel</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Bottom User Profile Card -->
+      <div class="p-3 border-t border-slate-200/80 bg-slate-50/60 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">PU</div>
+            <div class="sidebar-hide-on-collapse min-w-0">
+              <div id="user-display-email" class="text-xs font-semibold text-slate-900 truncate">-</div>
+              <div id="user-display-role" class="text-[10px] font-medium text-slate-500 uppercase tracking-wide truncate">-</div>
+            </div>
+          </div>
+          <button id="btn-portal-logout" class="sidebar-hide-on-collapse px-2 py-1 text-[10px] font-semibold text-red-600 hover:text-white hover:bg-red-600 border border-red-200 rounded-md transition-all hidden shrink-0" title="Sign Out">
+            Logout
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Persistent Right Content Area -->
+    <div id="kobu-content-host" class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+
+      <!-- Unified Persistent Top Header Bar (Shared Across ALL Pages) -->
+      <header id="kobu-topbar" class="h-14 bg-white border-b border-slate-200/90 px-6 flex items-center justify-between gap-4 shrink-0 z-20 select-none">
+        <div class="flex items-center gap-2 text-xs min-w-0">
+          <span class="text-slate-500 font-medium hidden md:inline truncate">Otoritas Bandar Udara Wilayah VI</span>
+          <span class="text-slate-300 hidden md:inline">/</span>
+          <span id="kobu-breadcrumb-section" class="text-slate-500 font-medium hidden sm:inline">Navigasi Utama</span>
+          <span class="text-slate-300 hidden sm:inline">/</span>
+          <span id="kobu-breadcrumb-page" class="font-bold text-slate-900 truncate">Dashboard</span>
+          <span class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">v1.6.0</span>
+          <span id="kobu-topbar-mode-badge" onclick="window.switchKobuView && window.switchKobuView('settings')" class="hidden lg:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 cursor-pointer hover:bg-sky-100 transition-colors" title="Klik untuk mengubah Mode Tampilan Dashboard">V3 • Aviation Sky</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Global Search Input -->
+          <div class="relative hidden xl:block w-60">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="kobu-global-search" type="text" placeholder="Cari izin, operator, pilot..." class="w-full bg-slate-50 border border-slate-200/90 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-400 transition-all" />
+          </div>
+
+          <!-- Compact Live Permit Counter Strip -->
+          <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-emerald-700 tabular-nums"><strong id="kobu-top-active">0</strong> Aktif</span>
+            <span class="text-slate-300">|</span>
+            <span class="text-amber-600 tabular-nums"><strong id="kobu-top-pending">0</strong> Pending</span>
+            <span class="text-slate-300">|</span>
+            <span class="text-slate-500 tabular-nums"><strong id="kobu-top-expired">0</strong> Selesai</span>
+          </div>
+
+          <!-- Global Theme Switcher (Light Slate <-> Pure Dark OLED) -->
+          <button id="btn-global-theme-toggle" type="button" class="p-1.5 rounded-lg border border-slate-200/90 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" title="Ubah Tema Layar (Light / Dark OLED)">
+            <svg id="global-theme-sun" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+            <svg id="global-theme-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+
+          <!-- Check Update Button -->
+          <button id="btn-check-update" onclick="checkAppUpdates(true)" class="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/90 px-2.5 py-1.5 rounded-lg transition-all active:scale-95" title="Check GitHub for newer releases & changelogs">
+            <svg id="icon-update-spin" class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span id="text-check-update" class="hidden md:inline">Update</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================================================================== -->
+      <!-- PAGE 1: DASHBOARD OVERVIEW (Supports V3 Aviation Sky, V2, & V1)    -->
+      <!-- ================================================================== -->
+      <div id="portal-container" data-kobu-page="dashboard" class="flex-1 overflow-y-auto p-6 select-none kobu-view-animate">
+        <div class="max-w-6xl mx-auto space-y-5">
+
+          <!-- Legacy Compatibility Hooks (Hidden, keeps renderer.js happy) -->
+          <div class="hidden">
+            <span id="portal-stat-active">0</span>
+            <span id="portal-stat-pending">0</span>
+            <span id="portal-stat-expired">0</span>
+            <div id="portal-stat-card-active"></div>
+            <div id="portal-stat-card-pending"></div>
+            <div id="portal-stat-card-expired"></div>
+            <div id="portal-card-gis"></div>
+            <button id="portal-tool-telemetry"></button>
+            <button id="portal-tool-kml"></button>
+            <button id="portal-tool-ulg"></button>
+            <div id="portal-card-regulations"></div>
+            <div id="portal-card-adsb"></div>
+            <div id="portal-card-author"></div>
+            <div id="portal-card-admin"></div>
+          </div>
+
+          <!-- ── MODE HEADER VARIANT A: V3 (Aviation Sky Hero Banner) ── -->
+          <div id="kobu-hero-v3" class="kobu-v3-hero rounded-2xl p-6 md:p-7 text-white shadow-sm border border-slate-800/40">
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span id="v3-officer-badge">PETUGAS PENGAWAS: INSPEKTUR OBU VI</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight text-white">
+                  Dashboard Pengawasan Ruang Udara PUTA
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 font-medium max-w-2xl">
+                  OBU Wilayah VI - Padang &bull; Monitoring Operasional Izin Terbang Drone, Verifikasi NOTAM AirNav, &amp; Kepatuhan Keselamatan Penerbangan
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="window.switchKobuView('gis')" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                  <span>Buka Peta GIS</span>
+                  <span>&rarr;</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── MODE HEADER VARIANT B: V2 (Mission Control High-Density Header) ── -->
+          <div id="kobu-hero-v2" class="hidden kobu-card p-5 border-l-4 border-l-slate-900">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Operasional Wilker VI Aktif
+                  </span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Tahun Anggaran 2026</span>
+                  <span class="text-[10px] font-semibold text-slate-400">MISSION CONTROL DENSITY</span>
+                </div>
+                <h1 id="v2-greeting-title" class="text-lg font-extrabold text-slate-900 tracking-tight">Selamat Bertugas, Inspektur Penerbangan</h1>
+                <p class="text-xs text-slate-500 font-medium">Kantor Otoritas Bandar Udara Wilayah VI Padang &bull; Pusat Kendali Perizinan &amp; Deconfliction PUTA</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button onclick="window.switchKobuView('registry')" class="px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">Tabel Data Lengkap</button>
+                <button onclick="window.openAddPermitFromAnywhere()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer">+ Registrasi Izin Baru</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── MODE HEADER VARIANT C: V1 (Klasik Welcome Card) ── -->
+          <div id="kobu-hero-v1" class="hidden kobu-card p-6">
+            <h1 id="v1-greeting-title" class="text-lg font-bold text-slate-900">Selamat Datang di Sistem PUTA-Monitor 👋</h1>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed max-w-3xl">
+              Sistem informasi pengawasan izin operasi Pesawat Udara Tanpa Awak (PUTA) di wilayah kerja Kantor Otoritas Bandar Udara Wilayah VI Padang. Gunakan ringkasan di bawah atau menu navigasi di sebelah kiri untuk memeriksa dokumen izin, NOTAM, dan log penerbangan.
             </p>
           </div>
-          <div class="pt-2 border-t border-black/[0.04] dark:border-white/5 flex items-center gap-2">
-            <span class="text-[9px] font-bold text-[#b45309] dark:text-amber-500 uppercase tracking-wider">Base Command: OTBAN VI</span>
-            <span class="text-[8px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-widest">&bull; Padang &bull; Jambi &bull; Palembang</span>
-          </div>
-        </div>
 
-        <!-- Right: Status Metrics Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-grow lg:pl-8 lg:border-l lg:border-black/[0.05] dark:lg:border-white/5">
-          <!-- Active Permits Card -->
-          <div id="portal-stat-card-active" class="group border border-black/[0.04] dark:border-white/5 bg-emerald-500/[0.01] hover:bg-emerald-500/[0.04] hover:border-emerald-500/20 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow">
-            <div class="text-[9px] uppercase text-[#464255] dark:text-gray-400 font-bold tracking-wider group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">Active Permits</div>
-            <div class="mt-4 flex items-baseline justify-between">
-              <div id="portal-stat-active" class="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">—</div>
-              <div class="text-[8px] text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-wider">Explore &rarr;</div>
-            </div>
-          </div>
-          
-          <!-- Pending Review Card -->
-          <div id="portal-stat-card-pending" class="group border border-black/[0.04] dark:border-white/5 bg-amber-500/[0.01] hover:bg-amber-500/[0.04] hover:border-amber-500/20 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow">
-            <div class="text-[9px] uppercase text-[#464255] dark:text-gray-400 font-bold tracking-wider group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">Pending Review</div>
-            <div class="mt-4 flex items-baseline justify-between">
-              <div id="portal-stat-pending" class="text-3xl font-black text-amber-600 dark:text-amber-400 tracking-tight">—</div>
-              <div class="text-[8px] text-amber-600 dark:text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-wider">Explore &rarr;</div>
-            </div>
-          </div>
-          
-          <!-- Expired Permits Card -->
-          <div id="portal-stat-card-expired" class="group border border-black/[0.04] dark:border-white/5 bg-gray-500/[0.01] hover:bg-gray-500/[0.04] hover:border-gray-500/20 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow">
-            <div class="text-[9px] uppercase text-[#464255] dark:text-gray-400 font-bold tracking-wider group-hover:text-gray-700 dark:group-hover:text-gray-400 transition-colors">Expired Permits</div>
-            <div class="mt-4 flex items-baseline justify-between">
-              <div id="portal-stat-expired" class="text-3xl font-black text-gray-500 dark:text-gray-400 tracking-tight">—</div>
-              <div class="text-[8px] text-gray-500 dark:text-gray-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-wider">Explore &rarr;</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Feature Grid -->
-    <div class="flex-1 overflow-y-auto px-6 pb-8">
-      <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        
-        <!-- Card 1: GIS Map Dashboard -->
-        <div id="portal-card-gis" class="stagger-card group bg-white border border-black/[0.06] rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-lg hover:shadow-black/[0.06] hover:-translate-y-0.5 hover:border-[#4a5d3e]/20 transition-all duration-250">
-          <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-[#4a5d3e]/8 flex items-center justify-center text-[#4a5d3e] group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L16 4m0 13V4m0 0L9 7"/>
-              </svg>
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-[#4a5d3e] transition-colors">GIS Permit Dashboard</h3>
-              <p class="text-xs text-[#464255] leading-relaxed">Interactive Leaflet map plotting active permits, KKOP airport buffers, and regional airspace corridors.</p>
-            </div>
-          </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-[#4a5d3e] uppercase tracking-wider">Launch</span>
-            <div class="w-7 h-7 rounded-full bg-[#4a5d3e]/8 flex items-center justify-center group-hover:bg-[#4a5d3e] transition-colors duration-200">
-              <svg class="w-3.5 h-3.5 text-[#4a5d3e] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 2: Operational & Airspace Tools Menu -->
-        <div id="portal-card-tools" class="stagger-card group bg-white border border-black/[0.06] rounded-2xl p-5 flex flex-col justify-between hover:shadow-lg hover:shadow-black/[0.06] hover:-translate-y-0.5 hover:border-indigo-500/20 transition-all duration-250">
-          <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-              </svg>
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-indigo-600 transition-colors">Operational & Airspace Tools</h3>
-              <p class="text-xs text-[#464255] leading-relaxed">Evaluation utilities to analyze log telemetry, convert geo-formats, and extract flight paths.</p>
-            </div>
-            <!-- Submenu Items -->
-            <div class="pt-2 border-t border-black/5 space-y-1.5 text-xs">
-              <button id="portal-tool-telemetry" class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-violet-50 text-gray-700 hover:text-violet-600 transition-all text-left font-bold border border-transparent">
-                <span>Flight Telemetry Analyzer</span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-              <button id="portal-tool-kml" class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-amber-50 text-gray-700 hover:text-amber-600 transition-all text-left font-bold border border-transparent">
-                <span class="flex items-center gap-1.5">KML Document Converter <span class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-600 border border-amber-200 tracking-widest uppercase scale-90">Beta</span></span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-              <button id="portal-tool-ulg" class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-rose-50 text-gray-700 hover:text-rose-600 transition-all text-left font-bold border border-transparent">
-                <span class="flex items-center gap-1.5">ULog Flight Inspector &amp; Converter <span class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-500 border border-rose-200 tracking-widest uppercase scale-90">Studio</span></span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 4: Regulations Library -->
-        <div id="portal-card-regulations" class="stagger-card group bg-white border border-black/[0.06] rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-lg hover:shadow-black/[0.06] hover:-translate-y-0.5 hover:border-emerald-500/20 transition-all duration-250">
-          <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500 group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-              </svg>
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-emerald-600 transition-colors">Aviation Regulations Library</h3>
-              <p class="text-xs text-[#464255] leading-relaxed">Compliance reader for PM 37/2020, PM 63/2021 (CASR Part 107), and KP 242/2017 Indonesian aviation rules.</p>
-            </div>
-          </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-emerald-500 uppercase tracking-wider">Browse</span>
-            <div class="w-7 h-7 rounded-full bg-emerald-50 flex items-center justify-center group-hover:bg-emerald-500 transition-colors duration-200">
-              <svg class="w-3.5 h-3.5 text-emerald-500 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 5: Real-time ADS-B Airspace Monitor -->
-        <div id="portal-card-adsb" class="stagger-card group bg-white border border-black/[0.06] rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-lg hover:shadow-black/[0.06] hover:-translate-y-0.5 hover:border-sky-500/20 transition-all duration-250">
-          <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-500 group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 009 11a13.92 13.92 0 00-2.138-7.402m.902 11.779A11.97 11.97 0 019 11c0-1.664-.34-3.248-.956-4.688M12 11a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
-            <div class="space-y-1">
-              <div class="flex items-center gap-1.5">
-                <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-sky-600 transition-colors">ADS-B Live Monitor</h3>
-                <span class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-500 border border-sky-200 tracking-widest uppercase">Beta</span>
+          <!-- ── TOP KPI STAT STRIP (Dynamic Data from 53+ Permits) ── -->
+          <div id="kobu-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div onclick="window.switchKobuView('registry')" class="kobu-card p-4 cursor-pointer hover:border-slate-400 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Izin Operasi</span>
+                <span id="dash-kpi-yoy-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">↑ +11 di 2026</span>
               </div>
-              <p class="text-xs text-[#464255] leading-relaxed">Real-time local flight traffic via OpenSky Network Sumatra feeds with collision conflict detection.</p>
+              <div class="mt-2.5 flex items-baseline gap-2">
+                <span id="dash-kpi-total" class="text-2xl font-extrabold text-slate-900 tabular-nums">—</span>
+                <span class="text-xs font-medium text-slate-500">Dokumen DNP</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-400 font-medium">Database Perizinan Wilker VI</div>
             </div>
-          </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-sky-500 uppercase tracking-wider">Monitor</span>
-            <div class="w-7 h-7 rounded-full bg-sky-50 flex items-center justify-center group-hover:bg-sky-500 transition-colors duration-200">
-              <svg class="w-3.5 h-3.5 text-sky-500 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-            </div>
-          </div>
-        </div>
 
-        <!-- Card 6: Developer Profile & Credentials -->
-        <div id="portal-card-author" class="stagger-card group bg-white border border-black/[0.06] rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-lg hover:shadow-black/[0.06] hover:-translate-y-0.5 hover:border-amber-500/20 transition-all duration-250">
+            <div onclick="window.switchKobuView('gis', 'ACTIVE')" class="kobu-card p-4 cursor-pointer hover:border-emerald-400 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Remote Pilot Terdata</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">CASR 107</span>
+              </div>
+              <div class="mt-2.5 flex items-baseline gap-2">
+                <span id="dash-kpi-pilots" class="text-2xl font-extrabold text-slate-900 tabular-nums">—</span>
+                <span class="text-xs font-medium text-slate-500">Personel RPC</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-400 font-medium">Sertifikat Pilot PUTA Terverifikasi</div>
+            </div>
+
+            <div onclick="window.switchKobuView('registry')" class="kobu-card p-4 cursor-pointer hover:border-slate-400 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Armada PUTA Terdaftar</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">SIDOPI-GO</span>
+              </div>
+              <div class="mt-2.5 flex items-baseline gap-2">
+                <span id="dash-kpi-aircraft" class="text-2xl font-extrabold text-slate-900 tabular-nums">—</span>
+                <span class="text-xs font-medium text-slate-500">Unit Wahana</span>
+              </div>
+              <div class="mt-2 text-[11px] text-slate-400 font-medium">Tanda Pendaftaran PK/PUTA</div>
+            </div>
+
+            <div onclick="window.switchKobuView('analytics')" class="kobu-card p-4 cursor-pointer hover:border-slate-400 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Kepatuhan Geospasial</span>
+                <span id="dash-kpi-poly-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Poligon Resmi</span>
+              </div>
+              <div class="mt-2.5 flex items-baseline gap-2">
+                <span id="dash-kpi-poly-rate" class="text-2xl font-extrabold text-emerald-600 tabular-nums">—%</span>
+                <span class="text-xs font-medium text-slate-500">Terpetakan</span>
+              </div>
+              <div id="dash-kpi-poly-sub" class="mt-2 text-[11px] text-slate-400 font-medium">NOTAM AirNav &amp; Lampiran DNP</div>
+            </div>
+          </div>
+
+          <!-- ── RANGKUMAN PERIZINAN & SAFETY COMPLIANCE CARD (5-Tile Strip + Progress Bar) ── -->
+          <div class="kobu-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight">Rangkuman Inspeksi Perizinan &amp; Kepatuhan Ruang Udara</h2>
+                <p class="text-xs text-slate-500">Kompilasi status masa berlaku izin operasi, cakupan NOTAM, dan batas ketinggian ruang udara</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold text-slate-500">Filter Tahun:</span>
+                <select id="dash-summary-year" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none">
+                  <option value="All">Semua Tahun</option>
+                  <option value="2026">Tahun 2026</option>
+                  <option value="2025">Tahun 2025</option>
+                  <option value="2024">Tahun 2024</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 5 Mini-Metric Tiles -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div onclick="window.switchKobuView('gis', 'All')" class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 cursor-pointer hover:border-slate-400 transition-colors">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Izin</div>
+                <div id="dash-tile-total" class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Dokumen Terbit</div>
+              </div>
+              <div onclick="window.switchKobuView('gis', 'ACTIVE')" class="bg-emerald-50/40 border border-emerald-200/70 rounded-xl p-3.5 cursor-pointer hover:border-emerald-400 transition-colors">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Aktif (Active)</div>
+                <div id="dash-tile-active" class="text-xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
+                <div class="text-[10px] text-emerald-600/80 mt-0.5">Beroperasi Saat Ini</div>
+              </div>
+              <div onclick="window.switchKobuView('gis', 'PENDING')" class="bg-amber-50/40 border border-amber-200/70 rounded-xl p-3.5 cursor-pointer hover:border-amber-400 transition-colors">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Akan Berakhir / Pending</div>
+                <div id="dash-tile-expiring" class="text-xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
+                <div id="dash-tile-expiring-sub" class="text-[10px] text-amber-600/80 mt-0.5">Perlu Atensi</div>
+              </div>
+              <div onclick="window.switchKobuView('gis', 'EXPIRED')" class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 cursor-pointer hover:border-slate-400 transition-colors">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Closed (Selesai)</div>
+                <div id="dash-tile-expired" class="text-xl font-extrabold text-slate-700 mt-1 tabular-nums">0</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Masa Berlaku Habis</div>
+              </div>
+              <div onclick="window.switchKobuView('registry', 'HIGH_ALT')" class="bg-blue-50/40 border border-blue-200/70 rounded-xl p-3.5 cursor-pointer hover:border-blue-400 transition-colors">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">High Altitude (&gt;400ft)</div>
+                <div id="dash-tile-highalt" class="text-xl font-extrabold text-blue-600 mt-1 tabular-nums">0</div>
+                <div class="text-[10px] text-blue-600/80 mt-0.5">Otorisasi Khusus</div>
+              </div>
+            </div>
+
+            <!-- Closure / Verification Progress Bar (Hidden in V1 Klasik) -->
+            <div id="dash-compliance-bar-wrap" class="pt-1 space-y-2">
+              <div class="flex flex-wrap items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700">Tingkat Kelengkapan Koordinat Poligon &amp; Verifikasi Ruang Udara: <strong id="dash-bar-pct" class="text-emerald-600">0% Terpenuhi</strong></span>
+                <span id="dash-bar-detail" class="text-[11px] text-slate-500">— poligon resmi • — radius estimasi</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+                <div id="dash-bar-fill-poly" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                <div id="dash-bar-fill-notam" class="h-full bg-sky-500 transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 3-COLUMN PENGAWASAN WILAYAH KERJA SUMMARY CARDS ── -->
           <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Pengawasan &amp; Pengendalian Wilayah Kerja</h2>
+              <span class="text-[11px] font-medium text-slate-500">Klik kartu untuk membuka modul kerja</span>
             </div>
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-amber-600 transition-colors">Developer & License</h3>
-              <p class="text-xs text-[#464255] leading-relaxed">View developer credentials, organization base details, licensing, and personal showcase tabs.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Module Summary 1: NOTAM & Geospasial -->
+              <div onclick="window.switchKobuView('gis')" class="kobu-card p-5 cursor-pointer hover:border-slate-400 transition-all flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">AIRSPACE &amp; NOTAM</span>
+                    <span class="text-[11px] font-semibold text-slate-400">GIS Live</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900">Pemetaan Poligon &amp; KKOP Bandara</h3>
+                  <p class="text-xs text-slate-500 leading-relaxed">Visualisasi poligon konsesi multi-blok, publikasi NOTAM AirNav, dan zona buffer KKOP 10 bandara wilayah kerja.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">NOTAM Terlampir</div>
+                    <div id="dash-mod-notam-count" class="font-extrabold text-slate-900 tabular-nums">— Dokumen</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Dekat KKOP (&lt;25km)</div>
+                    <div id="dash-mod-kkop-count" class="font-extrabold text-amber-600 tabular-nums">— Area Operasi</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Module Summary 2: Flight Telemetry & Sortie Audit -->
+              <div onclick="window.switchKobuView('ulg')" class="kobu-card p-5 cursor-pointer hover:border-slate-400 transition-all flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">TELEMETRY AUDIT</span>
+                    <span class="text-[11px] font-semibold text-slate-400">PX4 &amp; DJI</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900">Evaluasi Log Terbang &amp; Koridor 3D</h3>
+                  <p class="text-xs text-slate-500 leading-relaxed">Inspeksi forensik log terbang (.ulg / DJI .txt / CSV), deteksi pelanggaran batas lateral poligon &amp; plafon vertikal.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Sortie Teraudit</div>
+                    <div id="dash-mod-sortie-count" class="font-extrabold text-slate-900 tabular-nums">— Penerbangan</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Titik Telemetri GPS</div>
+                    <div id="dash-mod-gps-points" class="font-extrabold text-indigo-600 tabular-nums">— Titik</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Module Summary 3: ADS-B & Deconfliction -->
+              <div onclick="window.switchKobuView('adsb')" class="kobu-card p-5 cursor-pointer hover:border-slate-400 transition-all flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">SURVEILLANCE RADAR</span>
+                    <span class="text-[11px] font-semibold text-emerald-600">adsb.lol + OpenSky</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900">ADS-B Traffic &amp; Deconfliction</h3>
+                  <p class="text-xs text-slate-500 leading-relaxed">Pemantauan lalu lintas pesawat berawak secara real-time di Sumatera dan deteksi konflik terhadap area izin PUTA.</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Cakupan Radar</div>
+                    <div class="font-extrabold text-slate-900">400 NM Sumatera</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Bandara Pantau</div>
+                    <div class="font-extrabold text-sky-600">10 Bandara OBU VI</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Profile</span>
-            <div class="w-7 h-7 rounded-full bg-amber-50 flex items-center justify-center group-hover:bg-amber-500 transition-colors duration-200">
-              <svg class="w-3.5 h-3.5 text-amber-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+
+          <!-- ── V2 MISSION CONTROL EXCLUSIVE: ACTIVE DISPATCH MINI-TABLE ── -->
+          <div id="kobu-v2-dispatch-card" class="hidden kobu-card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200/90 flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Active Airspace Dispatch Matrix (Mission Control)</h3>
+                <p class="text-[11px] text-slate-500">Daftar operasi PUTA yang sedang aktif dan jadwal terdekat di wilayah kerja OBU VI</p>
+              </div>
+              <button onclick="window.switchKobuView('registry')" class="text-xs font-bold text-blue-600 hover:underline cursor-pointer">Lihat Semua 53+ Data &rarr;</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left kobu-table">
+                <thead>
+                  <tr>
+                    <th>Nomor Izin</th>
+                    <th>Operator</th>
+                    <th>Lokasi Operasi</th>
+                    <th>Masa Berlaku</th>
+                    <th>Plafon</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="kobu-v2-dispatch-tbody"></tbody>
+              </table>
             </div>
           </div>
+
+          <!-- ── BOTTOM ROW: ANNOUNCEMENTS / ALERTS + INTERACTIVE OVERVIEW MAP ── -->
+          <div id="kobu-bottom-row" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left: Pengumuman & Peringatan Operasional (Hidden in V2/V1 for full-width map) -->
+            <div id="kobu-announcements-col" class="lg:col-span-5 kobu-card p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Atensi Operasional &amp; Masa Berlaku</h3>
+                    <p class="text-[11px] text-slate-500">Pemantauan otomatis izin aktif &amp; ambang kedaluwarsa</p>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">LIVE INFO</span>
+                </div>
+                <div id="dash-alerts-list" class="space-y-2.5 max-h-[270px] overflow-y-auto pr-1">
+                  <!-- Populated dynamically from real permits -->
+                </div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span id="dash-alert-threshold-label">Ambang peringatan: 14 hari</span>
+                <button onclick="window.switchKobuView('settings')" class="font-bold text-slate-800 hover:underline cursor-pointer">Atur Parameter &rarr;</button>
+              </div>
+            </div>
+
+            <!-- Right: Peta Sebaran Operasi Wilayah Kerja OBU VI -->
+            <div id="kobu-overview-map-col" class="lg:col-span-7 kobu-card p-5 flex flex-col space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Peta Sebaran Operasi &amp; Wilayah Kerja OBU VI</h3>
+                  <p class="text-[11px] text-slate-500">PDG &bull; PLM &bull; DJB &bull; PGK &bull; BKS &bull; TJQ &bull; LLJ &bull; KRC</p>
+                </div>
+                <button onclick="window.switchKobuView('gis')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer">
+                  Buka Full GIS Map &rarr;
+                </button>
+              </div>
+              <div id="kobu-overview-mini-map" class="w-full h-[275px] rounded-xl border border-slate-200/90 overflow-hidden z-0"></div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <p class="text-center text-[11px] text-slate-400 font-medium pt-2 pb-2">
+            <span id="btn-footer-author" class="hover:text-slate-700 cursor-pointer transition-colors">&copy; 2026 Lukman Yudand Hidayat &bull; Kantor Otoritas Bandar Udara Wilayah VI Padang</span>
+          </p>
         </div>
-
-        <!-- Card 7: Administrator Control Panel (Dev only) -->
-        <div id="portal-card-admin" class="stagger-card group bg-white border border-red-500/10 rounded-2xl p-5 flex flex-col justify-between cursor-pointer hover:shadow-lg hover:-translate-y-0.5 hover:border-red-500/20 transition-all duration-250 hidden">
-          <div class="space-y-3">
-            <div class="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center text-red-500 group-hover:scale-105 transition-transform duration-200">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-              </svg>
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-sm font-bold text-[#2a2334] group-hover:text-red-600 transition-colors">Admin Approval Panel</h3>
-              <p class="text-xs text-[#464255] leading-relaxed">Review, approve, or reject pending Inspector registration applications for operational write-access.</p>
-            </div>
-          </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-red-500 uppercase tracking-wider">Manage Roles</span>
-            <div class="w-7 h-7 rounded-full bg-red-50 flex items-center justify-center group-hover:bg-red-500 transition-colors duration-200">
-              <svg class="w-3.5 h-3.5 text-red-500 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-            </div>
-          </div>
-        </div>
-
-
-
       </div>
 
-      <!-- Footer -->
-      <p class="text-center text-[10px] text-[#464255] font-semibold uppercase tracking-wider mt-8 pb-2">
-        <span id="btn-footer-author" class="hover:text-[#4a5d3e] cursor-pointer transition-colors">&copy; 2026 Lukman Yudand Hidayat &bull; Kantor Otoritas Bandar Udara Wilayah VI Padang</span>
-      </p>
-    </div>
-  </div>
+      <!-- ================================================================== -->
+      <!-- PAGE 2: INFOGRAPHIC (Printable Visual Executive Report + 4 Charts) -->
+      <!-- ================================================================== -->
+      <div id="kobu-page-infographic" data-kobu-page="infographic" class="hidden flex-1 overflow-y-auto p-6 select-none">
+        <div class="max-w-6xl mx-auto space-y-5">
+          <!-- Page Header -->
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">PUTA Operations &amp; Airspace Infographics</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Data Visual Overview &bull; Laporan Eksekutif Pengawasan Ruang Udara OBU Wilayah VI</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button onclick="window.exportKobuInfographicPng()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Unduh Gambar (PNG)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Strip -->
+          <div class="kobu-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tahun Laporan</label>
+              <select id="infographic-filter-year" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800">
+                <option value="All">Semua Periode (2024 - 2026)</option>
+                <option value="2026" selected>Tahun Berjalan 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Klasifikasi Status</label>
+              <select id="infographic-filter-status" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800">
+                <option value="All">Semua Status Izin</option>
+                <option value="ACTIVE">Hanya Izin Aktif</option>
+                <option value="EXPIRED">Selesai / Closed</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cakupan Geometri</label>
+              <select id="infographic-filter-geo" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800">
+                <option value="All">Semua Dokumen</option>
+                <option value="POLYGON">Memiliki Poligon Resmi / NOTAM</option>
+                <option value="CIRCLE">Radius Estimasi (Tanpa Poligon)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Printable Poster Canvas -->
+          <div id="kobu-infographic-poster" class="kobu-card p-6 md:p-8 space-y-6">
+            <!-- Official Poster Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-slate-900">
+              <div class="flex items-center gap-3.5">
+                <img src="Logo/NEWLOGO PUTA APP.png" alt="OBU VI" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
+                <div>
+                  <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Kementerian Perhubungan &bull; Ditjen Perhubungan Udara</div>
+                  <h2 class="text-lg font-extrabold text-slate-900 tracking-tight">LAPORAN EKSEKUTIF PENGAWASAN OPERASI PUTA</h2>
+                  <div class="text-xs font-semibold text-slate-600">Kantor Otoritas Bandar Udara Wilayah VI - Padang</div>
+                </div>
+              </div>
+              <div class="text-left sm:text-right">
+                <span id="infographic-period-badge" class="inline-block text-xs font-extrabold px-3 py-1 rounded-lg bg-slate-900 text-white">PERIODE 2026</span>
+                <div id="infographic-generated-date" class="text-[11px] text-slate-500 mt-1 font-medium">—</div>
+              </div>
+            </div>
+
+            <!-- 4 KPI Highlights inside Poster -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Total Persetujuan DNP</div>
+                <div id="info-stat-total" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
+              </div>
+              <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Izin Aktif Beroperasi</div>
+                <div id="info-stat-active" class="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">0</div>
+              </div>
+              <div class="bg-sky-50/60 border border-sky-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase text-sky-700">Terpetakan Poligon / NOTAM</div>
+                <div id="info-stat-poly" class="text-2xl font-extrabold text-sky-700 mt-1 tabular-nums">0</div>
+              </div>
+              <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3.5">
+                <div class="text-[10px] font-bold uppercase text-indigo-700">Total Personel Pilot PUTA</div>
+                <div id="info-stat-pilots" class="text-2xl font-extrabold text-indigo-700 mt-1 tabular-nums">0</div>
+              </div>
+            </div>
+
+            <!-- 4 Visual Breakdown Charts (2x2 Grid) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="border border-slate-200/90 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Distribusi Izin per Wilayah / Provinsi</h3>
+                  <span class="text-[10px] font-semibold text-slate-400">Wilker OBU VI</span>
+                </div>
+                <div class="h-56 relative"><canvas id="chart-info-region"></canvas></div>
+              </div>
+
+              <div class="border border-slate-200/90 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Top Operator pemegang Izin Operasi</h3>
+                  <span class="text-[10px] font-semibold text-slate-400">Frekuensi Izin</span>
+                </div>
+                <div class="h-56 relative"><canvas id="chart-info-operators"></canvas></div>
+              </div>
+
+              <div class="border border-slate-200/90 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Klasifikasi Plafon Ketinggian (Ceiling Limit)</h3>
+                  <span class="text-[10px] font-semibold text-slate-400">CASR 107 vs Khusus</span>
+                </div>
+                <div class="h-56 relative"><canvas id="chart-info-altitude"></canvas></div>
+              </div>
+
+              <div class="border border-slate-200/90 rounded-xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Sumber Geometri Ruang Udara</h3>
+                  <span class="text-[10px] font-semibold text-slate-400">NOTAM vs Lampiran DNP</span>
+                </div>
+                <div class="h-56 relative"><canvas id="chart-info-geometry"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Numbered Kesimpulan Box -->
+            <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-4 space-y-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Kesimpulan Evaluasi Pengawasan</div>
+              <ol id="infographic-conclusions" class="list-decimal list-inside text-xs text-slate-600 space-y-1 leading-relaxed"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PAGE 3: DATA LENGKAP PERIZINAN (Kelaikudaraan Enterprise Table)    -->
+      <!-- ================================================================== -->
+      <div id="kobu-page-registry" data-kobu-page="registry" class="hidden flex-1 overflow-y-auto p-6 select-none">
+        <div class="max-w-6xl mx-auto space-y-4">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Data Lengkap Perizinan Operasi PUTA</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Direktori terpadu persetujuan DNP, publikasi NOTAM AirNav, pilot RPC, dan registrasi wahana</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="window.exportRegistryCsv()" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Unduh CSV</span>
+              </button>
+              <button onclick="window.renderKobuRegistryTable()" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Segarkan</button>
+              <button onclick="window.openAddPermitFromAnywhere()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs cursor-pointer">+ Tambah Izin</button>
+            </div>
+          </div>
+
+          <!-- Pencarian & Filter Data Card -->
+          <div class="kobu-card p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">Pencarian &amp; Filter Data</span>
+              <span id="registry-count-label" class="text-xs font-medium text-slate-500">Menampilkan 0 dari 0 total data</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="lg:col-span-2">
+                <input id="reg-search-input" type="text" placeholder="Cari nomor izin, operator, pilot, registrasi, lokasi..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-400" />
+              </div>
+              <select id="reg-filter-status" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700">
+                <option value="All">Semua Status</option>
+                <option value="ACTIVE">Aktif (Active)</option>
+                <option value="PENDING">Pending / Akan Datang</option>
+                <option value="EXPIRED">Selesai (Expired)</option>
+              </select>
+              <select id="reg-filter-geo" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700">
+                <option value="All">Semua Geometri</option>
+                <option value="NOTAM">Memiliki NOTAM AirNav</option>
+                <option value="POLYGON">Poligon Koordinat Resmi</option>
+                <option value="HIGH_ALT">Plafon &gt; 400 ft</option>
+              </select>
+              <select id="reg-filter-year" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700">
+                <option value="All">Semua Tahun</option>
+                <option value="2026">Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table Card -->
+          <div class="kobu-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left kobu-table">
+                <thead>
+                  <tr>
+                    <th class="w-10">No</th>
+                    <th>Nomor Persetujuan</th>
+                    <th>Operator / Instansi</th>
+                    <th>Lokasi Operasi</th>
+                    <th>Masa Berlaku</th>
+                    <th>Plafon &amp; Geometri</th>
+                    <th>Pilot &amp; Wahana</th>
+                    <th>Status</th>
+                    <th class="text-right">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="registry-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="px-4 py-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <div class="flex items-center gap-2">
+                <span>Baris per halaman:</span>
+                <select id="reg-page-size" class="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-semibold">
+                  <option value="10">10</option>
+                  <option value="25" selected>25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="reg-page-info" class="font-medium">Halaman 1 dari 1</span>
+                <button id="reg-btn-prev" class="px-2.5 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
+                <button id="reg-btn-next" class="px-2.5 py-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Selanjutnya</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PAGE 4: ANALYTICS & TREN (Monthly + Multi-Year Charts & Recap)     -->
+      <!-- ================================================================== -->
+      <div id="kobu-page-analytics" data-kobu-page="analytics" class="hidden flex-1 overflow-y-auto p-6 select-none">
+        <div class="max-w-6xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Analytics &amp; Tren Pengawasan PUTA</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Evaluasi statistik bulanan, tren multi-tahun (2024–2026), dan rekapitulasi kepatuhan operator</p>
+            </div>
+            <button onclick="window.exportRegistryCsv()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Unduh Rekapitulasi (CSV)
+            </button>
+          </div>
+
+          <!-- Monthly Trend Card -->
+          <div class="kobu-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Tren Bulanan Penerbitan Izin &amp; Cakupan Poligon (Jan – Des)</h2>
+                <p class="text-xs text-slate-500">Distribusi aktivitas operasi PUTA berdasarkan bulan mulai berlaku izin</p>
+              </div>
+              <select id="analytics-monthly-year" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800">
+                <option value="2026" selected>Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+                <option value="All">Akumulasi 2024–2026</option>
+              </select>
+            </div>
+            <div class="h-72 relative"><canvas id="chart-analytics-monthly"></canvas></div>
+          </div>
+
+          <!-- Multi-Year Comparison Card -->
+          <div class="kobu-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Tren Pertahun &amp; Rasio Kepatuhan Geospasial</h2>
+                <p class="text-xs text-slate-500">Perbandingan volume izin, jumlah wahana/pilot, dan kelengkapan koordinat antar tahun</p>
+              </div>
+              <!-- Chart Type Switcher -->
+              <div class="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+                <button type="button" data-analytics-chart-type="bar" class="px-3 py-1 rounded-md bg-white text-slate-900 shadow-2xs cursor-pointer">Batang</button>
+                <button type="button" data-analytics-chart-type="line" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Garis</button>
+                <button type="button" data-analytics-chart-type="mixed" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Kombinasi</button>
+              </div>
+            </div>
+
+            <!-- 4-Column KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Tahun Terdata</div>
+                <div id="ana-kpi-years" class="text-lg font-extrabold text-slate-900 mt-0.5">3 Tahun</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Akumulasi Izin</div>
+                <div id="ana-kpi-permits" class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">—</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Operator Unik</div>
+                <div id="ana-kpi-operators" class="text-lg font-extrabold text-slate-900 mt-0.5 tabular-nums">—</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Rata-rata Pilot / Izin</div>
+                <div id="ana-kpi-ratio" class="text-lg font-extrabold text-emerald-600 mt-0.5 tabular-nums">—</div>
+              </div>
+            </div>
+
+            <div class="h-64 relative"><canvas id="chart-analytics-yearly"></canvas></div>
+
+            <!-- Yearly Breakdown Table -->
+            <div class="pt-2 overflow-x-auto">
+              <table class="w-full text-left kobu-table">
+                <thead>
+                  <tr>
+                    <th>Tahun Operasi</th>
+                    <th>Total Izin DNP</th>
+                    <th>Aktif</th>
+                    <th>Selesai</th>
+                    <th>Poligon / NOTAM Resmi</th>
+                    <th>Otorisasi &gt; 400 ft</th>
+                    <th>Total Pilot RPC</th>
+                  </tr>
+                </thead>
+                <tbody id="analytics-yearly-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PAGE 5: PENGATURAN (3 Dashboard Display Modes + System Parameters) -->
+      <!-- ================================================================== -->
+      <div id="kobu-page-settings" data-kobu-page="settings" class="hidden flex-1 overflow-y-auto p-6 select-none">
+        <div class="max-w-5xl mx-auto space-y-6">
+          <!-- Header -->
+          <div>
+            <div class="flex items-center gap-2.5">
+              <svg class="w-6 h-6 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Pengaturan</h1>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Konfigurasi preferensi tampilan dan parameter operasional sistem pengawasan PUTA.</p>
+          </div>
+
+          <!-- Card 1: Mode Tampilan Dashboard (Exact Kelaikudaraan 3-Mode Selector) -->
+          <div class="kobu-card p-6 space-y-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                <h2 class="text-sm font-bold text-slate-900">Mode Tampilan Dashboard</h2>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">Pilih tema dan tata letak dashboard utama sesuai preferensi kerja Anda. Pengaturan ini tersimpan secara lokal di aplikasi Anda.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Mode V3 -->
+              <div data-mode-select="v3" class="kobu-mode-card active" onclick="window.setKobuDashboardMode('v3')">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-900">V3 (Aviation Sky)</span>
+                    <span class="mode-check-indicator w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[11px] font-bold">✓</span>
+                  </div>
+                  <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Default &amp; NEW</span>
+                  <p class="text-xs text-slate-500 leading-relaxed pt-1">
+                    Desain modern bernuansa dirgantara, tata letak seimbang, banner hero eksekutif, kartu interaktif, dan visual analitik terkini.
+                  </p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="mode-status-text font-bold text-slate-900">Sedang Digunakan</span>
+                  <span class="mode-active-pill text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Aktif</span>
+                </div>
+              </div>
+
+              <!-- Mode V2 -->
+              <div data-mode-select="v2" class="kobu-mode-card" onclick="window.setKobuDashboardMode('v2')">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-900">V2 (Mission Control)</span>
+                    <span class="mode-check-indicator w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[11px] font-bold"></span>
+                  </div>
+                  <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Mission Control</span>
+                  <p class="text-xs text-slate-500 leading-relaxed pt-1">
+                    Densitas informasi tinggi, header operasional ringkas, matriks dispatch izin aktif langsung, dan peta penuh untuk pemantauan cepat.
+                  </p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="mode-status-text font-medium text-slate-400">Gunakan Mode Ini</span>
+                  <span class="mode-active-pill hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Aktif</span>
+                </div>
+              </div>
+
+              <!-- Mode V1 -->
+              <div data-mode-select="v1" class="kobu-mode-card" onclick="window.setKobuDashboardMode('v1')">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-900">V1 (Klasik)</span>
+                    <span class="mode-check-indicator w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[11px] font-bold"></span>
+                  </div>
+                  <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Klasik</span>
+                  <p class="text-xs text-slate-500 leading-relaxed pt-1">
+                    Tampilan kartu sambutan klasik standar dengan susunan metrik sederhana dan alur navigasi familiar yang bersih.
+                  </p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="mode-status-text font-medium text-slate-400">Gunakan Mode Ini</span>
+                  <span class="mode-active-pill hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Aktif</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Skema Warna Layar (Light Enterprise vs Pure Dark OLED) -->
+          <div class="kobu-card p-6 space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Skema Warna &amp; Kontras Layar</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pilih antara tampilan terang standar perkantoran (Light Slate) atau kontras gelap murni (Pure Dark OLED #000000).</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button type="button" onclick="window.setKobuColorScheme('light')" id="btn-scheme-light" class="p-4 rounded-xl border-2 border-slate-900 bg-white text-left flex items-center justify-between cursor-pointer transition-all">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">Light Enterprise Slate (Standar Kelaikudaraan)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Permukaan putih bersih #FFFFFF dengan aksen Slate-900</div>
+                </div>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">Terang</span>
+              </button>
+              <button type="button" onclick="window.setKobuColorScheme('dark')" id="btn-scheme-dark" class="p-4 rounded-xl border border-slate-200 bg-white text-left flex items-center justify-between cursor-pointer transition-all">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">Pure Dark OLED (#000000)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Hitam pekat murni hemat daya untuk ruang kendali redup</div>
+                </div>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-neutral-900 text-white">OLED</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 3: Parameter Operasional Pengawasan -->
+          <div class="kobu-card p-6 space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Parameter Operasional Sistem</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Ambang batas peringatan masa berlaku izin dan standar evaluasi kepatuhan ruang udara.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-700">Ambang Peringatan Kedaluwarsa (Hari)</label>
+                <input id="setting-expiry-days" type="number" min="1" max="365" value="14" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900" />
+                <p class="text-[10px] text-slate-400">Menandai izin aktif yang akan berakhir dalam N hari ke depan (1–365).</p>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-700">Batas Plafon Standar CASR 107 (ft AGL)</label>
+                <input id="setting-std-ceiling" type="number" min="100" max="2000" value="400" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900" />
+                <p class="text-[10px] text-slate-400">Acuan standar PM 37/2020 &amp; CASR Part 107 sebelum otorisasi NOTAM khusus.</p>
+              </div>
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold text-slate-700">Radius Deteksi Kedekatan KKOP (km)</label>
+                <input id="setting-kkop-radius" type="number" min="5" max="55" value="25" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-900" />
+                <p class="text-[10px] text-slate-400">Jarak peringatan terhadap titik referensi bandara OBU VI.</p>
+              </div>
+            </div>
+            <div class="pt-2 flex justify-end">
+              <button type="button" onclick="window.saveKobuOperationalSettings()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+                Simpan Parameter Operasional
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
   <!-- Dashboard Workspace Container Wrapper -->
   <div id="app-workspace-container" class="flex-1 flex flex-col overflow-hidden hidden">
@@ -385,7 +1098,7 @@
   <header class="h-20 border-b border-black/5 bg-white/80 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-10 shadow-sm shadow-black/[0.01]">
     <div class="flex items-center gap-4">
       <div id="workspace-logo-container" class="w-12 h-12 rounded-2xl overflow-hidden shadow-md border border-black/5 dark:border-white/10 shrink-0 transition-all duration-300">
-        <img src="Logo/logo drone new.png" alt="PUTA Logo" class="w-full h-full object-cover">
+        <img src="Logo/NEWLOGO PUTA APP.png" alt="PUTA Logo" class="w-full h-full object-cover">
       </div>
       <div>
         <h1 class="text-xl font-bold tracking-tight text-[#2a2334]">
@@ -1517,7 +2230,7 @@
             <div class="space-y-3 flex-1 flex flex-col items-center justify-center py-4">
               <!-- Avatar Placeholder / Drone Logo -->
               <div id="author-logo-container" class="w-16 h-16 rounded-2xl overflow-hidden shadow-md border border-black/5 bg-white flex items-center justify-center shrink-0 transition-all duration-300">
-                <img src="Logo/logo drone new.png" alt="PUTA Logo" class="w-full h-full object-cover">
+                <img src="Logo/NEWLOGO PUTA APP.png" alt="PUTA Logo" class="w-full h-full object-cover">
               </div>
               <div class="space-y-0.5">
                 <h3 class="text-sm font-bold text-[#2a2334]">Lukman Yudand H.</h3>
@@ -2077,6 +2790,7 @@
 
   <!-- Main Renderer Logic -->
   <script src="renderer.js"></script>
+  <script src="kobu-enterprise.js"></script>
 
     <!-- Ambiguity Selection Modal for Auto-Match NOTAM -->
     <div id="modal-notam-ambiguous" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
@@ -2151,5 +2865,7 @@
       </div>
     </div>
 
+    </div><!-- /#kobu-content-host -->
+  </div><!-- /#kobu-app-shell -->
 </body>
 </html>

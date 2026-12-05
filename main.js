@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell, safeStorage, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, dialog, nativeTheme } = require('electron');
+nativeTheme.themeSource = 'dark';
 const path = require('path');
 const fs = require('fs');
 
@@ -10,14 +11,15 @@ app.commandLine.appendSwitch('disable-http-cache');
 // ─────────────────────────────────────────────────────────────────────────────
 
 function createWindow() {
-  const iconPath = path.join(__dirname, 'Logo', 'logo drone new.png');
+  const iconPath = path.join(__dirname, 'Logo', 'NEWLOGO PUTA APP.png');
 
   const mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     title: "PUTA-Monitor (Airport Authority Region VI)",
     icon: iconPath,
-    backgroundColor: '#0f172a', // sleek tailwind slate-900 background
+    backgroundColor: '#000000',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -26,6 +28,7 @@ function createWindow() {
   });
 
   // Load the dashboard layout
+  mainWindow.setMenuBarVisibility(false);
   mainWindow.loadFile('index.html');
 
 

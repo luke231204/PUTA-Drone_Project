@@ -1,0 +1,335 @@
+/* ============================================================================
+   KOBU ENTERPRISE V2 — FULL APPLICATION DESIGN SYSTEM, SMOOTH SPA TRANSITIONS,
+   INLINE DOCKED MODULES, 3 DASHBOARD MODES (V3/V2/V1), AND DARK OLED SUPPORT
+   ============================================================================ */
+
+/* 1. Smooth Inline View Transitions (Zero Jitter) */
+@keyframes kobuViewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kobu-view-animate {
+  animation: kobuViewEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 2. Hide Redundant Legacy GIS Workspace Header (Unified into #kobu-topbar) */
+#app-workspace-container > header {
+  display: none !important;
+}
+
+/* 3. Inline Docked Mode — Converts Floating Modals into Seamless Workspace Pages */
+.kobu-inline-docked {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 1 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 20px 24px !important;
+  opacity: 1 !important;
+  overflow-y: auto !important;
+  animation: kobuViewEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.kobu-inline-docked > div {
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-height: none !important;
+  height: auto !important;
+  min-height: calc(100vh - 98px) !important;
+  transform: none !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+  background: #ffffff !important;
+}
+
+/* ADS-B & Regulations look best filling full workspace height cleanly */
+#adsb-modal.kobu-inline-docked,
+#regulations-modal.kobu-inline-docked {
+  overflow: hidden !important;
+  padding: 16px 20px !important;
+}
+#adsb-modal.kobu-inline-docked > div,
+#regulations-modal.kobu-inline-docked > div {
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Hide modal close (X / Close) buttons when docked as a dedicated workspace page */
+.kobu-inline-docked #close-converter-modal,
+.kobu-inline-docked #btn-close-converter,
+.kobu-inline-docked #close-ulg-modal,
+.kobu-inline-docked #ulg-cancel-btn,
+.kobu-inline-docked button[onclick="closeTelemetryAnalyzer()"],
+.kobu-inline-docked button[onclick="closeRegulationsLibrary()"],
+.kobu-inline-docked button[onclick="closeAdsbMonitor()"],
+.kobu-inline-docked button[onclick="closeAuthorModal()"],
+.kobu-inline-docked button[onclick="closeAdminModal()"] {
+  display: none !important;
+}
+
+/* 4. Unify Inner Tool Colors & Inputs to Kelaikudaraan Slate System */
+.kobu-inline-docked h2 {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: #0f172a !important;
+}
+
+.kobu-card {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Enterprise Data Table Styling — Adaptive Full-Width + Sticky Actions */
+#kobu-page-registry {
+  min-width: 0;
+}
+#kobu-page-registry > div {
+  max-width: none !important;
+  min-width: 0;
+}
+
+.kobu-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.kobu-table th:last-child,
+.kobu-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background-color: #ffffff;
+  box-shadow: -4px 0 8px rgba(15, 23, 42, 0.04);
+}
+.kobu-table th:last-child {
+  background-color: #f8fafc;
+}
+.kobu-table tbody tr:hover td:last-child {
+  background-color: #f8fafc;
+}
+html.dark .kobu-table th:last-child {
+  background-color: #121212 !important;
+  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.4);
+}
+html.dark .kobu-table td:last-child {
+  background-color: #0a0a0a !important;
+  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.4);
+}
+html.dark .kobu-table tbody tr:hover td:last-child {
+  background-color: #141414 !important;
+}
+
+.kobu-table th {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 9px 10px;
+  white-space: nowrap;
+}
+
+.kobu-table td {
+  font-size: 11.5px;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 9px 10px;
+  vertical-align: middle;
+}
+
+.kobu-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.kobu-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* Mode Selector Radio Cards in Pengaturan */
+.kobu-mode-card {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.kobu-mode-card:hover {
+  border-color: #94a3b8;
+}
+
+.kobu-mode-card.active {
+  border: 2px solid #0f172a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+/* V3 Aviation Sky Hero Banner */
+.kobu-v3-hero {
+  background-image:
+    linear-gradient(105deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.78) 48%, rgba(12, 74, 110, 0.35) 100%),
+    url('Gemini_Generated_Image_hgrmb5hgrmb5hgrm.jpg');
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+  position: relative;
+  overflow: hidden;
+}
+.kobu-v3-hero::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* ============================================================================
+   DARK OLED MODE (#000000 / #0A0A0A / #141414 / #262626) FOR ALL NEW & DOCKED VIEWS
+   ============================================================================ */
+html.dark #kobu-topbar {
+  background-color: #000000 !important;
+  border-bottom-color: #1f1f1f !important;
+  color: #f5f5f5 !important;
+}
+html.dark #kobu-topbar .text-slate-900 {
+  color: #ffffff !important;
+}
+html.dark #kobu-topbar .text-slate-500,
+html.dark #kobu-topbar .text-slate-600 {
+  color: #a3a3a3 !important;
+}
+html.dark #kobu-topbar input {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #ffffff !important;
+}
+html.dark #kobu-topbar button {
+  border-color: #262626 !important;
+  color: #e5e5e5 !important;
+}
+html.dark #kobu-topbar button:hover {
+  background-color: #141414 !important;
+}
+
+html.dark .kobu-card,
+html.dark .kobu-inline-docked > div,
+html.dark [data-kobu-page] .bg-white {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+  color: #f5f5f5 !important;
+}
+
+html.dark [data-kobu-page] .bg-slate-50,
+html.dark [data-kobu-page] .bg-slate-50\/70,
+html.dark [data-kobu-page] .bg-slate-100,
+html.dark .kobu-inline-docked .bg-gray-50,
+html.dark .kobu-inline-docked .bg-gray-50\/50,
+html.dark .kobu-inline-docked .bg-gray-50\/70,
+html.dark .kobu-inline-docked .bg-slate-50,
+html.dark .kobu-inline-docked .bg-\[\#fcfdfc\] {
+  background-color: #121212 !important;
+  border-color: #262626 !important;
+  color: #e5e5e5 !important;
+}
+
+html.dark [data-kobu-page] .text-slate-900,
+html.dark [data-kobu-page] .text-slate-800,
+html.dark .kobu-inline-docked h2,
+html.dark .kobu-inline-docked h3,
+html.dark .kobu-inline-docked h4,
+html.dark .kobu-inline-docked .text-gray-800,
+html.dark .kobu-inline-docked .text-gray-900,
+html.dark .kobu-inline-docked .text-\[\#2a2334\] {
+  color: #ffffff !important;
+}
+
+html.dark [data-kobu-page] .text-slate-600,
+html.dark [data-kobu-page] .text-slate-500,
+html.dark .kobu-inline-docked .text-gray-600,
+html.dark .kobu-inline-docked .text-gray-500,
+html.dark .kobu-inline-docked .text-gray-400 {
+  color: #a3a3a3 !important;
+}
+
+html.dark [data-kobu-page] input,
+html.dark [data-kobu-page] select,
+html.dark .kobu-inline-docked input[type="text"],
+html.dark .kobu-inline-docked input[type="number"],
+html.dark .kobu-inline-docked input[type="password"],
+html.dark .kobu-inline-docked select {
+  background-color: #121212 !important;
+  border-color: #262626 !important;
+  color: #ffffff !important;
+}
+
+html.dark .kobu-table th {
+  background-color: #121212 !important;
+  border-bottom-color: #262626 !important;
+  color: #a3a3a3 !important;
+}
+html.dark .kobu-table td {
+  border-bottom-color: #1a1a1a !important;
+  color: #e5e5e5 !important;
+}
+html.dark .kobu-table tbody tr:hover {
+  background-color: #141414 !important;
+}
+
+html.dark .kobu-mode-card {
+  background-color: #0a0a0a !important;
+  border-color: #262626 !important;
+}
+html.dark .kobu-mode-card:hover {
+  border-color: #525252 !important;
+}
+html.dark .kobu-mode-card.active {
+  border-color: #ffffff !important;
+  background-color: #121212 !important;
+}
+
+/* Fix Inspector Panel & Map Overlays in Dark OLED */
+html.dark #inspector-panel .bg-white,
+html.dark #inspector-panel .bg-gray-50,
+html.dark #inspector-panel .bg-slate-50 {
+  background-color: #0f0f0f !important;
+  border-color: #262626 !important;
+}
+html.dark #inspector-panel h2,
+html.dark #inspector-panel h3,
+html.dark #inspector-panel h4,
+html.dark #inspector-panel .text-gray-800,
+html.dark #inspector-panel .text-gray-900,
+html.dark #inspector-panel .text-\[\#2a2334\] {
+  color: #ffffff !important;
+}
