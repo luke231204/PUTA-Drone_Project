@@ -1,6 +1,28 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { DJILog } = require('dji-log-parser-js');
+
+function arrayMax(arr) {
+  let max = -Infinity;
+  for (let i = 0; i < arr.length; i++) if (arr[i] > max) max = arr[i];
+  return max;
+}
+
+function arrayMin(arr) {
+  let min = Infinity;
+  for (let i = 0; i < arr.length; i++) if (arr[i] < min) min = arr[i];
+  return min;
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
 
 /**
  * Parses a DJI Flight Record (.txt) log file.
@@ -13,7 +35,7 @@ const { DJILog } = require('dji-log-parser-js');
  * @param {string[]} [formats] - Export formats: ['csv', 'kml', 'gpx']
  * @returns {Promise<Object>} Standardized flight inspection object
  */
-async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []) {
+async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = [], ceilingFt = 400.0) {
   try {
     if (!fs.existsSync(filePath)) {
       return { success: false, error: `File not found: ${filePath}` };
@@ -47,7 +69,8 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
 
     // Determine a stable cache filename based on base filename and file size
     const baseName = path.basename(filePath, path.extname(filePath));
-    const keychainCachePath = path.join(cacheDir, `${baseName}.keychain.json`);
+    const fileHash = crypto.createHash('sha256').update(fileBuffer).digest('hex').slice(0, 12);
+    const keychainCachePath = path.join(cacheDir, `${baseName}.${fileHash}.keychain.json`);
 
     if (version >= 13) {
       // Check local cache first
@@ -61,7 +84,7 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
 
       // If not cached, fetch via DJI API Key
       if (!keychains) {
-        const key = apiKey || '07dadcba863fab453c6b46999a38eea';
+        const key = apiKey || process.env.DJI_API_KEY || '';
         if (!key) {
           return {
             success: false,
@@ -95,7 +118,7 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const osd = f.osd;
-      if (!osd || !osd.latitude || !osd.longitude) continue;
+      if (!osd || osd.latitude == null || osd.longitude == null) continue;
 
       const lat = osd.latitude;
       const lon = osd.longitude;
@@ -155,9 +178,9 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
     const lons = track.map(p => p.lon);
 
     const takeoffAmslFt = initialAmsl ? initialAmsl * 3.28084 : 0;
-    const maxAglFt = Math.max(...aglsFt);
-    const maxAmslFt = Math.max(...amslsFt);
-    const minAmslFt = Math.min(...amslsFt);
+    const maxAglFt = arrayMax(aglsFt);
+    const maxAmslFt = arrayMax(amslsFt);
+    const minAmslFt = arrayMin(amslsFt);
     const durSec = (track[track.length - 1].time_ms - track[0].time_ms) / 1000.0;
 
     // Downsample to 250 points for chart visualization
@@ -187,21 +210,22 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
     const mapPoints = track.map(p => [p.lat, p.lon]);
 
     // Aviation Compliance Auditing (CASR Part 107 / PM 37)
-    const maxSpeedKnots = Math.max(...speedsKnots);
-    const breach400ft = maxAglFt > 400.0;
+    const limitFt = Number(ceilingFt) > 0 ? Number(ceilingFt) : 400.0;
+    const maxSpeedKnots = arrayMax(speedsKnots);
+    const breachCeiling = maxAglFt > limitFt;
     const speedBreach = maxSpeedKnots > 87.0;
 
     const compliance = {
-      ceiling_limit_ft: 400.0,
+      ceiling_limit_ft: limitFt,
       max_agl_ft: Math.round(maxAglFt * 10) / 10,
-      ceiling_breach: breach400ft,
+      ceiling_breach: breachCeiling,
       speed_limit_knots: 87.0,
       max_speed_knots: Math.round(maxSpeedKnots * 10) / 10,
       speed_breach: speedBreach,
       takeoff_amsl_ft: Math.round(takeoffAmslFt * 10) / 10,
       takeoff_amsl_m: Math.round((takeoffAmslFt / 3.28084) * 10) / 10,
-      min_battery_pct: Math.min(...track.map(p => p.battery_percent)),
-      min_voltage_v: Math.min(...track.map(p => p.voltage_v))
+      min_battery_pct: arrayMin(track.map(p => p.battery_percent)),
+      min_voltage_v: arrayMin(track.map(p => p.voltage_v))
     };
 
     // Exports if requested
@@ -227,7 +251,7 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
         const kmlContent = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>${baseName} (DJI Flight)</name>
+    <name>${escapeXml(baseName)} (DJI Flight)</name>
     <Style id="djiPath">
       <LineStyle><color>ff00ffff</color><width>3</width></LineStyle>
     </Style>
@@ -255,7 +279,7 @@ async function parseDjiLog(filePath, apiKey = '', outputDir = null, formats = []
         const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="PUTA-Monitor DJI Studio" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
-    <name>${baseName}</name>
+    <name>${escapeXml(baseName)}</name>
     <trkseg>
 ${trkpts}
     </trkseg>
@@ -281,10 +305,10 @@ ${trkpts}
       max_agl_ft: Math.round(maxAglFt * 10) / 10,
       max_agl_m: Math.round((maxAglFt / 3.28084) * 10) / 10,
       max_amsl_ft: Math.round(maxAmslFt * 10) / 10,
-      max_amsl_m: Math.round((maxAglFt / 3.28084) * 10) / 10,
+      max_amsl_m: Math.round((maxAmslFt / 3.28084) * 10) / 10,
       min_amsl_ft: Math.round(minAmslFt * 10) / 10,
-      max_speed_ms: Math.round(Math.max(...speedsMs) * 100) / 100,
-      max_speed_kmh: Math.round(Math.max(...speedsMs) * 3.6 * 10) / 10,
+      max_speed_ms: Math.round(arrayMax(speedsMs) * 100) / 100,
+      max_speed_kmh: Math.round(arrayMax(speedsMs) * 3.6 * 10) / 10,
       max_speed_knots: Math.round(maxSpeedKnots * 10) / 10,
       center_lat: Math.round((lats.reduce((a, b) => a + b, 0) / lats.length) * 1000000) / 1000000,
       center_lon: Math.round((lons.reduce((a, b) => a + b, 0) / lons.length) * 1000000) / 1000000,

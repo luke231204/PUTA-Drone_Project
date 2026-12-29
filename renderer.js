@@ -1278,7 +1278,7 @@ function setupEventListeners() {
       closeNotamAdvisoryModal();
       showToast("Silakan klik salah satu kartu izin di daftar kiri, lalu gunakan tombol 'Attach NOTAM PDF' di panel inspector.", "info");
       // Scroll to permit list and highlight slightly
-      const listEl = document.getElementById('permits-list');
+      const listEl = document.getElementById('permits-list-container');
       if (listEl) {
         listEl.scrollIntoView({ behavior: 'smooth' });
         listEl.classList.add('ring-2', 'ring-indigo-500');
@@ -1686,7 +1686,7 @@ function countCoordinatesVertices(coords) {
   return 0;
 }
 
-function isPermitNearAirport(permit, airport) {
+function isPermitNearAirport(permit, airport, radiusMeters = 25000) {
   let coords = null;
   if (permit.coordinates && permit.coordinates.length > 0) {
     if (Array.isArray(permit.coordinates[0]) && Array.isArray(permit.coordinates[0][0])) {
@@ -1700,8 +1700,9 @@ function isPermitNearAirport(permit, airport) {
   }
   if (!coords) return false;
 
+  if (!permit || !airport) return false;
   const dist = getDistance(coords[0], coords[1], airport.lat, airport.lng);
-  return dist <= 25000; // 25 km radius
+  return dist <= radiusMeters;
 }
 
 window.clearNearAirportFilter = function () {
@@ -1872,8 +1873,8 @@ function computeSpatialConflictMatrix(permit) {
   let severity = 'clear';
 
   if (minAirportDist <= 5000) {
-    kkopStatus = `⚠️ Inside 5km NFZ (${nearestAirport.code})`;
-    kkopClass = 'text-red-600 font-extrabold animate-pulse';
+    kkopStatus = `Inside 5km NFZ (${nearestAirport.code})`;
+    kkopClass = 'text-red-600 font-extrabold';
     severity = 'critical';
   } else if (minAirportDist <= 25000) {
     const km = (minAirportDist / 1000).toFixed(1);
@@ -1945,10 +1946,10 @@ function computeSpatialConflictMatrix(permit) {
   let trafficText = 'Isolated (No nearby concurrent permits)';
   let trafficClass = 'text-emerald-600 font-semibold';
   if (hasDirectConflict) {
-    trafficText = `⚠️ DIRECT OVERLAP: ${directOverlapOps.length} confirmed NOTAM conflict(s)!`;
-    trafficClass = 'text-red-600 font-extrabold animate-pulse';
+    trafficText = `DIRECT OVERLAP: ${directOverlapOps.length} confirmed NOTAM conflict(s)!`;
+    trafficClass = 'text-red-600 font-extrabold';
   } else if (hasPotentialConflict) {
-    trafficText = `⚠️ POTENTIAL OVERLAP: ${potentialOverlapOps.length} operator(s) in default location zone`;
+    trafficText = `POTENTIAL OVERLAP: ${potentialOverlapOps.length} operator(s) in default location zone`;
     trafficClass = 'text-amber-600 font-bold';
   } else if (concurrentOps.length > 0) {
     trafficText = `${concurrentOps.length} concurrent operator(s) within 30km`;
@@ -1962,11 +1963,11 @@ function computeSpatialConflictMatrix(permit) {
   if (hasDirectConflict) {
     badgeClass = 'bg-rose-50 text-rose-700 border border-rose-300 shadow-sm ring-1 ring-rose-300';
     badgeText = 'SPATIAL CONFLICT DETECTED';
-    advisorySummary = `⚠️ Airspace geometry directly intersects with ${directOverlapOps[0].operator} (${directOverlapOps[0].permit_id}). Strict flight scheduling / deconfliction required!`;
+    advisorySummary = `Airspace geometry directly intersects with ${directOverlapOps[0].operator} (${directOverlapOps[0].permit_id}). Strict flight scheduling / deconfliction required!`;
   } else if (hasPotentialConflict) {
     badgeClass = 'bg-amber-50 text-amber-800 border border-amber-300 shadow-sm';
     badgeText = 'POTENTIAL CONFLICT DETECTED';
-    advisorySummary = `⚠️ Potential overlap with ${potentialOverlapOps[0].operator} (${potentialOverlapOps[0].permit_id}) based on approximate default location circle (~6km). Official NOTAM polygon pending.`;
+    advisorySummary = `Potential overlap with ${potentialOverlapOps[0].operator} (${potentialOverlapOps[0].permit_id}) based on approximate default location circle (~6km). Official NOTAM polygon pending.`;
   } else if (severity === 'critical') {
     badgeClass = 'bg-red-50 text-red-700 border border-red-200 shadow-sm';
     badgeText = 'CRITICAL PROXIMITY';
@@ -2135,7 +2136,7 @@ function renderDashboard() {
     if (status === 'ACTIVE') {
       statusBadgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
       statusDot = 'bg-emerald-500';
-      pulseClass = 'w-1.5 h-1.5 rounded-full pulse-active bg-emerald-500';
+      pulseClass = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
     } else if (status === 'OFF_HOURS') {
       statusBadgeColor = 'bg-sky-50 text-sky-700 border-sky-200';
       statusDot = 'bg-sky-500';
@@ -2146,8 +2147,8 @@ function renderDashboard() {
     }
 
     card.className = `p-4 border rounded-2xl cursor-pointer transition-all duration-300 ${isSelected
-        ? 'active-permit-card'
-        : 'bg-white/70 border-black/5 hover:bg-white hover:shadow-sm text-gray-800'
+      ? 'active-permit-card'
+      : 'bg-white/70 border-black/5 hover:bg-white hover:shadow-sm text-gray-800'
       }`;
 
     if (customPermitColors[permit.permit_id]) {
@@ -2274,117 +2275,83 @@ function selectPermitCard(permit) {
 function renderAirportInspector(airport) {
   const panel = document.getElementById('inspector-panel');
   panel.innerHTML = `
-    <!-- Top Details Title -->
-    <div class="p-6 border-b border-black/5 space-y-4">
-      <div class="flex justify-between items-start gap-1">
-        <div class="flex flex-wrap gap-1">
-          <span class="border border-[#b45309]/20 bg-amber-50 text-[#b45309] px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider">
-            OTBAN Wilayah VI
-          </span>
-          <span class="border border-red-200 bg-red-50 text-red-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider">
-            KKOP 5km Zone
-          </span>
+    <div class="wf-insp-section space-y-3">
+      <div class="flex justify-between items-start gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <span class="wf-badge-notam">OTBAN Wilayah VI</span>
+          <span class="wf-badge-pending">KKOP 5 km</span>
         </div>
-        <button id="close-airport-inspector" class="text-gray-400 hover:text-gray-600 transition-colors shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <button type="button" id="close-airport-inspector" aria-label="Close airport inspector" class="p-1 text-slate-500 hover:text-slate-900 transition-colors shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
-      <div>
-        <h2 class="text-base font-extrabold text-gray-900">${airport.name}</h2>
-        <div class="flex items-center gap-2 mt-1">
-          <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-mono font-bold">IATA: ${airport.code}</span>
-          <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-mono font-bold">ICAO: ${airport.icao}</span>
+      <div class="space-y-2">
+        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${airport.name}</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="wf-badge-done font-bold">IATA: ${airport.code}</span>
+          <span class="wf-badge-done font-bold">ICAO: ${airport.icao}</span>
         </div>
       </div>
     </div>
 
-    <!-- Details Content Scroll Area -->
-    <div class="flex-1 overflow-y-auto p-6 space-y-6">
-      <!-- Specification Table Grid -->
-      <div class="space-y-3">
-        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Technical Specifications</h3>
-        <div class="bg-gray-50 rounded-2xl p-4 border border-black/5 space-y-3 text-xs">
-          <div class="flex justify-between">
-            <span class="text-gray-400 font-medium">Operator</span>
-            <span class="font-bold text-gray-800 text-right">${airport.operator}</span>
-          </div>
-          <div class="border-t border-black/5 pt-2 flex justify-between">
-            <span class="text-gray-400 font-medium">Classification</span>
-            <span class="font-bold text-gray-800 text-right">${airport.class}</span>
-          </div>
-          <div class="border-t border-black/5 pt-2 flex justify-between">
-            <span class="text-gray-400 font-medium">Runway</span>
-            <span class="font-bold text-gray-800 text-right">${airport.runway}</span>
-          </div>
-          <div class="border-t border-black/5 pt-2 flex justify-between">
-            <span class="text-gray-400 font-medium">Elevation</span>
-            <span class="font-bold text-gray-800 text-right">${airport.elevation}</span>
-          </div>
-          <div class="border-t border-black/5 pt-2 flex justify-between">
-            <span class="text-gray-400 font-medium">Coordinates</span>
-            <span class="font-mono font-bold text-gray-700 text-right">${airport.lat.toFixed(6)}, ${airport.lng.toFixed(6)}</span>
-          </div>
+    <div class="flex-1 overflow-y-auto">
+      <div class="wf-insp-section space-y-1">
+        <h3 class="wf-insp-title mb-2">Technical Specifications</h3>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Operator</span>
+          <span class="wf-insp-value font-bold">${airport.operator}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Classification</span>
+          <span class="wf-insp-value font-bold">${airport.class}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Runway</span>
+          <span class="wf-insp-value font-bold">${airport.runway}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Elevation</span>
+          <span class="wf-insp-value font-bold">${airport.elevation}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Coordinates</span>
+          <span class="wf-insp-value font-bold select-all">${airport.lat.toFixed(6)}, ${airport.lng.toFixed(6)}</span>
         </div>
       </div>
 
-      <!-- Communications & Contacts -->
-      <div class="space-y-3">
-        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Communications & Support</h3>
-        <div class="bg-indigo-50/50 border border-indigo-500/10 rounded-2xl p-4 space-y-3 text-xs">
-          <div class="flex justify-between items-center">
-            <span class="text-indigo-600/70 font-semibold">Radio / Tower</span>
-            <span class="font-extrabold text-indigo-950">${airport.frequency}</span>
-          </div>
-          <div class="border-t border-indigo-500/10 pt-2 flex justify-between items-center">
-            <span class="text-indigo-600/70 font-semibold">Emergency Tower</span>
-            <span class="font-extrabold text-indigo-950">${airport.emergencyName || 'AirNav Tower'}</span>
-          </div>
-          <div class="border-t border-indigo-500/10 pt-2 flex justify-between items-center">
-            <span class="text-indigo-600/70 font-semibold">Contact Phone</span>
-            <a href="tel:${airport.emergencyPhone.replace(/\s+/g, '')}" class="font-extrabold text-indigo-700 hover:underline flex items-center gap-1 select-all">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-              </svg>
-              ${airport.emergencyPhone}
-            </a>
-          </div>
+      <div class="wf-insp-section space-y-1">
+        <h3 class="wf-insp-title mb-2">Communications &amp; Support</h3>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Radio / Tower</span>
+          <span class="wf-insp-value font-bold">${airport.frequency}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Emergency Tower</span>
+          <span class="wf-insp-value font-bold">${airport.emergencyName || 'AirNav Tower'}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Contact Phone</span>
+          <a href="tel:${airport.emergencyPhone.replace(/\s+/g, '')}" class="wf-insp-value font-bold underline select-all" style="color: var(--color-accent);">${airport.emergencyPhone}</a>
         </div>
       </div>
 
-      <!-- KKOP Notice -->
-      <div class="p-4 bg-red-50/60 border border-red-500/10 rounded-2xl text-xs space-y-1.5">
-        <h4 class="font-bold text-red-800 flex items-center gap-1">
-          <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
-          KKOP Safety Regulation Zone
-        </h4>
-        <p class="text-red-700/80 leading-relaxed font-medium">
-          Drones are strictly prohibited inside the 5 km lateral buffer zone without prior official approval from the Ministry of Transportation (KKOP compliance PM 37/2020). Unauthorized operations constitute an airspace safety breach.
+      <div class="wf-insp-section space-y-2">
+        <h4 class="wf-insp-title" style="color: var(--color-error);">KKOP Safety Regulation Zone</h4>
+        <p class="text-[11.5px] leading-relaxed" style="color: var(--color-ink-2);">
+          Drones are prohibited inside the 5 km lateral buffer zone without official Ministry of Transportation approval (PM 37/2020).
         </p>
       </div>
 
-      <!-- Quick Actions -->
-      <div class="space-y-3 pt-2">
-        <h3 class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Quick GIS Actions</h3>
-        <div class="flex flex-col gap-2">
-          <button id="btn-focus-airport" class="w-full bg-[#f5f6f4] hover:bg-black/5 text-[#2a2334] font-bold py-2.5 rounded-2xl text-xs border border-black/5 transition-all active:scale-95 flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-            </svg>
-            Focus & Zoom on Map
-          </button>
-          
-          <button id="btn-filter-near-permits" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-2xl text-xs shadow-md shadow-emerald-600/10 transition-all active:scale-95 flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
-            </svg>
-            Filter Permits Nearby (25 km)
-          </button>
-        </div>
+      <div class="p-5 space-y-2.5">
+        <h3 class="wf-insp-title">Quick GIS Actions</h3>
+        <button type="button" id="btn-focus-airport" class="w-full py-2.5 px-3 text-xs font-bold whitespace-nowrap transition-colors" style="border: 2px solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink);">
+          Focus on Map
+        </button>
+        <button type="button" id="btn-filter-near-permits" class="w-full py-2.5 px-3 text-xs font-bold whitespace-nowrap transition-colors" style="border: 2px solid var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink);">
+          Filter Nearby (25 km)
+        </button>
       </div>
     </div>
   `;
@@ -2433,11 +2400,11 @@ function renderInspector() {
       if (!selectedPermit && !selectedAirport) {
         panel.innerHTML = `
           <div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-500 gap-3">
-            <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg class="w-12 h-12 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L16 4m0 13V4m0 0L9 7"></path>
             </svg>
-            <p class="text-sm font-bold text-gray-500">No Target Selected</p>
-            <p class="text-xs text-gray-400">Select a drone permit from the sidebar, or click an airport on the map to inspect safety specifications.</p>
+            <p class="text-sm font-bold" style="color: var(--color-ink);">No Target Selected</p>
+            <p class="text-xs" style="color: var(--color-muted);">Select a drone permit from the sidebar, or click an airport on the map to inspect safety specifications.</p>
           </div>`;
       }
     }, 350);
@@ -2517,378 +2484,315 @@ function renderInspector() {
   const sortieAudit = computeSortieAuditSummary(permit);
 
   panel.innerHTML = `
-    <!-- Top Details Title -->
-    <div class="p-6 border-b border-black/5 space-y-4">
-      <div class="flex justify-between items-start">
-        <span class="border px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest ${statusBadgeColor}">
+    <div class="wf-insp-section space-y-3">
+      <div class="flex justify-between items-start gap-2">
+        <span class="${displayInspectorStatus === 'ACTIVE' ? 'wf-badge-active' : displayInspectorStatus === 'PENDING' ? 'wf-badge-pending' : 'wf-badge-done'}">
           ${displayInspectorStatus}
         </span>
-        <button id="close-inspector" class="text-gray-400 hover:text-gray-600 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <button type="button" id="close-inspector" aria-label="Close permit inspector" class="p-1 text-slate-500 hover:text-slate-900 transition-colors shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
       <div>
-        <h2 class="text-base font-bold text-gray-900">${permit.operator_name}</h2>
-        <span class="text-[10px] font-mono text-gray-400 block mt-1">${permit.permit_id}</span>
+        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${permit.operator_name}</h2>
+        <span class="text-[11px] block mt-1 select-all" style="color: var(--color-muted);">${permit.permit_id}</span>
       </div>
     </div>
 
-    <!-- Live Timer Window -->
-    <div class="p-6 border-b border-black/5 bg-sky-50/20 space-y-2">
-      <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Live Time Remaining</div>
-      <div id="countdown-timer" class="text-2xl font-bold font-mono tracking-tight text-[#4a5d3e]">
+    <div class="wf-insp-section wf-countdown-plate space-y-2">
+      <div class="text-[10.5px] font-medium wf-countdown-meta">Live Time Remaining</div>
+      <div id="countdown-timer" class="text-2xl font-extrabold tracking-tight">
         --:--:--
       </div>
-      <div class="flex justify-between text-[10px] text-gray-500 font-semibold pt-1">
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] pt-1 wf-countdown-meta">
         <span>Start: ${permit.time_start}</span>
         <span>End: ${permit.time_end}</span>
       </div>
     </div>
 
-    <!-- Airspace Focus & Styling Control Panel -->
-    <div class="p-6 border-b border-black/5 space-y-3 bg-gradient-to-br from-indigo-50/30 to-purple-50/30">
-      <div class="flex items-center justify-between">
-        <h3 class="text-[10px] uppercase font-extrabold text-indigo-700 tracking-wider flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3" stroke-width="2"></circle>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h2m14 0h2M12 3v2m0 14v2"></path>
-          </svg>
-          Airspace Focus & Styling
-        </h3>
-        <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ${isFocusMode ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 text-gray-500'}">
-          ${isFocusMode ? 'ISOLATED' : 'ALL VISIBLE'}
-        </span>
+    <div class="wf-insp-section space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="wf-insp-title">Airspace Focus &amp; Styling</h3>
+        <span class="${isFocusMode ? 'wf-badge-active' : 'wf-badge-done'} whitespace-nowrap">${isFocusMode ? 'Isolated' : 'All visible'}</span>
       </div>
 
-      <!-- Isolate / Show All Toggle Button -->
-      <button id="btn-toggle-isolate" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border ${isFocusMode ? 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-700 shadow-md shadow-indigo-600/20' : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200 shadow-sm'}">
-        <svg class="w-4 h-4 ${isFocusMode ? 'text-white' : 'text-gray-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="3" stroke-width="2"></circle>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h2m14 0h2M12 3v2m0 14v2"></path>
-        </svg>
-        <span>${isFocusMode ? 'Focus Active: Other Polygons Hidden' : 'Isolate This Airspace (Hide Others)'}</span>
+      <button type="button" id="btn-toggle-isolate" class="w-full py-2.5 px-3 text-xs font-bold whitespace-nowrap transition-colors" style="border: 2px solid var(--color-ink); background: ${isFocusMode ? 'var(--color-accent)' : 'var(--color-paper-3)'}; color: ${isFocusMode ? 'var(--color-accent-ink)' : 'var(--color-ink)'};">
+        ${isFocusMode ? 'Focus Active (Show All)' : 'Isolate Airspace'}
       </button>
 
-      <!-- Color Palette Picker -->
       <div class="space-y-1.5 pt-1">
-        <div class="flex items-center justify-between text-[10px] font-bold text-gray-500">
-          <span>Airspace Color:</span>
+        <div class="flex items-center justify-between text-[11px]" style="color: var(--color-muted);">
+          <span>Airspace Color</span>
           ${customPermitColors[permit.permit_id] ? `
-            <button id="btn-reset-color" class="text-[10px] text-red-500 hover:text-red-700 transition-colors font-bold flex items-center gap-0.5" title="Reset to standard status color">
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              Reset Color
-            </button>` : `<span class="text-[9px] text-gray-400 font-normal">Default Status Color</span>`}
+            <button type="button" id="btn-reset-color" class="text-[11px] font-bold underline" style="color: var(--color-error);" title="Reset to default status color">Reset</button>` : `<span>Default</span>`}
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           ${colorPresets.map(cp => `
-            <button type="button" class="color-preset-chip w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 active:scale-95 ${currentPermitColor.toLowerCase() === cp.hex.toLowerCase() ? 'ring-2 ring-indigo-600 ring-offset-2 scale-110 border-white' : 'border-white shadow-sm'}" data-color="${cp.hex}" style="background-color: ${cp.hex};" title="${cp.name} (${cp.hex})"></button>
+            <button type="button" class="color-preset-chip w-6 h-6 border-2 transition-transform hover:scale-110 ${currentPermitColor.toLowerCase() === cp.hex.toLowerCase() ? 'scale-110' : ''}" data-color="${cp.hex}" style="background-color: ${cp.hex}; border-color: ${currentPermitColor.toLowerCase() === cp.hex.toLowerCase() ? 'var(--color-ink)' : 'var(--color-rule)'};" title="${cp.name} (${cp.hex})"></button>
           `).join('')}
-          <label class="relative w-6 h-6 rounded-full border-2 border-dashed border-gray-300 hover:border-indigo-400 cursor-pointer flex items-center justify-center overflow-hidden transition-colors" title="Custom Hex Color Picker">
+          <label class="relative w-6 h-6 border border-dashed cursor-pointer flex items-center justify-center overflow-hidden" style="border-color: var(--color-ink-rule);" title="Custom Hex Color Picker">
             <input type="color" id="permit-color-input" value="${currentPermitColor}" class="opacity-0 absolute inset-0 cursor-pointer w-full h-full">
-            <span class="text-[10px] font-bold text-gray-500">+</span>
+            <span class="text-[10px] font-bold" style="color: var(--color-muted);">+</span>
           </label>
         </div>
       </div>
     </div>
 
-    <!-- Workspace Properties -->
-    <div class="p-6 border-b border-black/5 space-y-4">
-      <div class="flex items-center justify-between"><h3 class="text-[10px] uppercase font-extrabold text-gray-400 tracking-wider">Airspace Adherence & Metrics</h3><span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full ${sortieAudit.hasSorties ? (sortieAudit.adherencePct >= 95 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200') : 'bg-gray-100 text-gray-500 border border-gray-200'}">${sortieAudit.hasSorties ? 'LIVE AUDIT ACTIVE' : 'PERMIT SPEC'}</span></div>
-      <!-- Altitude Limit Gauge (Circular Radial Progress) -->
-      <div class="flex gap-4 items-center bg-gray-50 dark:bg-white/5 p-4 rounded-2xl border border-black/5 dark:border-white/5">
+    <div class="wf-insp-section space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="wf-insp-title">Airspace Adherence</h3>
+        <span class="${sortieAudit.hasSorties ? (sortieAudit.adherencePct >= 95 ? 'wf-badge-active' : 'wf-badge-pending') : 'wf-badge-done'} whitespace-nowrap">${sortieAudit.hasSorties ? 'Live audit' : 'Permit spec'}</span>
+      </div>
+      <div class="flex gap-4 items-center py-2">
         <div class="radial-gauge-wrapper shrink-0">
           <svg viewBox="0 0 160 160" class="radial-svg">
             <circle class="radial-bg" cx="80" cy="80" r="70" fill="none" stroke-width="14"></circle>
-            <circle class="radial-fill" id="radial-fill-bar" cx="80" cy="80" r="70" fill="none" stroke-width="14" stroke-dasharray="440" stroke-dashoffset="440" stroke-linecap="round"></circle>
+            <circle class="radial-fill" id="radial-fill-bar" cx="80" cy="80" r="70" fill="none" stroke-width="14" stroke-dasharray="440" stroke-dashoffset="440" stroke-linecap="butt"></circle>
           </svg>
           <div class="radial-text">
             <span class="radial-percent" id="radial-percent-val">0%</span>
             <span class="radial-label" id="radial-label-text">${sortieAudit.hasSorties ? '3D Corridor' : 'Authorized'}</span>
           </div>
         </div>
-        <div class="flex-grow space-y-1">
-          <div class="flex items-center justify-between"><div class="text-[9px] text-gray-400 font-bold uppercase tracking-wider">${sortieAudit.hasSorties ? '3D Airspace Corridor Adherence' : 'Authorized 3D Flight Corridor'}</div><span class="text-[9px] font-bold text-gray-400">${permit.max_altitude_ft} ft AGL</span></div>
-          <div class="text-base font-extrabold text-gray-800 dark:text-white">${sortieAudit.hasSorties ? `${sortieAudit.corridorAdherencePct}% 3D Corridor In-Bounds` : `${permit.max_altitude_ft} ft AGL Limit`}</div>
-          <div id="radial-desc-container" class="text-[10px] text-gray-500 dark:text-gray-400 leading-normal font-medium">
+        <div class="min-w-0 space-y-1">
+          <div class="text-[10.5px]" style="color: var(--color-muted);">${sortieAudit.hasSorties ? '3D Corridor Adherence' : 'Authorized Limit'}</div>
+          <div class="text-sm font-extrabold leading-snug" style="color: var(--color-ink);">${sortieAudit.hasSorties ? `${sortieAudit.corridorAdherencePct}% In-Bounds` : `${permit.max_altitude_ft} ft AGL`}</div>
+          <div id="radial-desc-container" class="text-[11px] leading-snug" style="color: var(--color-muted);">
             <span id="radial-percent-desc"></span>
           </div>
         </div>
       </div>
-      
-      <!-- Operational Dates -->
-      <div class="grid grid-cols-2 gap-3 text-xs bg-gray-50 p-3.5 rounded-2xl border border-black/5">
+
+      <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 text-xs">
         <div>
-          <span class="text-[9px] font-bold text-gray-400 uppercase block mb-0.5">Start Date</span>
-          <span class="font-bold text-gray-700">${formatDateString(permit.date_start)}</span>
+          <span class="wf-insp-label">Start Date</span>
+          <span class="wf-insp-value font-bold">${formatDateString(permit.date_start)}</span>
         </div>
         <div>
-          <span class="text-[9px] font-bold text-gray-400 uppercase block mb-0.5">End Date</span>
-          <span class="font-bold text-gray-700">${formatDateString(permit.date_end)}</span>
+          <span class="wf-insp-label">End Date</span>
+          <span class="wf-insp-value font-bold">${formatDateString(permit.date_end)}</span>
         </div>
       </div>
     </div>
 
     <!-- Pilot & Credentials Panel -->
-    <div class="p-6 border-b border-black/5 space-y-3">
-      <h3 class="text-[10px] uppercase font-extrabold text-gray-400 tracking-wider">Pilot & Aircraft Details</h3>
-      <div class="space-y-2">
-        <div class="flex justify-between items-start text-xs">
-          <span class="text-gray-500 font-semibold shrink-0">Pilot PUTA</span>
-          <span class="text-gray-700 font-bold text-right ml-4">${pilotVal}</span>
+    <div class="wf-insp-section space-y-2">
+      <h3 class="wf-insp-title">Pilot &amp; Aircraft Details</h3>
+      <div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Pilot PUTA</span>
+          <span class="wf-insp-value font-bold">${pilotVal}</span>
         </div>
-        <div class="flex justify-between items-start text-xs">
-          <span class="text-gray-500 font-semibold shrink-0">PUTA Registry</span>
-          <span class="font-mono text-gray-700 font-bold text-right ml-4 select-all">${registryVal}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">PUTA Registry</span>
+          <span class="wf-insp-value font-bold select-all">${registryVal}</span>
         </div>
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-gray-500 font-semibold">RPC Credentials</span>
-          <span class="font-mono text-gray-400 font-semibold">SIDOPI-VERIFIED</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">RPC Credentials</span>
+          <span class="wf-insp-value">SIDOPI-VERIFIED</span>
         </div>
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-gray-500 font-semibold">Location Area</span>
-          <span class="text-gray-700 font-bold text-right">${permit.location}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Location Area</span>
+          <span class="wf-insp-value font-bold">${permit.location}</span>
         </div>
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-gray-500 font-semibold">Attachment Reference</span>
-          <span id="pdf-reference-link" class="text-[#4a5d3e] font-semibold hover:underline cursor-pointer truncate max-w-[200px]" title="${permit.file_name}">${permit.file_name}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Attachment Reference</span>
+          <button type="button" id="pdf-reference-link" class="wf-insp-value text-left underline cursor-pointer" style="color: var(--color-accent);" title="${permit.file_name}">${permit.file_name}</button>
         </div>
         ${permit.notams && permit.notams.length > 0 ? `
-        <div class="space-y-1 pt-1 border-t border-black/5">
-          <div class="text-[10px] uppercase font-bold text-gray-400">Attached NOTAM History (${permit.notams.length})</div>
-          ${permit.notams.map((ntm, nIdx) => `
-            <div class="flex justify-between items-center text-xs py-0.5">
-              <span class="text-gray-500 font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full ${ntm.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-gray-400'}"></span>
-                ${ntm.notam_number}
-              </span>
-              <span class="notam-doc-link text-indigo-600 font-semibold hover:underline cursor-pointer truncate max-w-[170px]" data-notam-file="${ntm.file_name}" title="${ntm.file_name}">
-                ${ntm.status === 'ACTIVE' ? '<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1 py-0.2 rounded font-bold mr-1">Active</span>' : '<span class="text-[9px] bg-gray-100 text-gray-500 px-1 py-0.2 rounded mr-1">Past</span>'}
-                ${ntm.file_name}
-              </span>
+        <div class="wf-insp-kv space-y-1.5">
+          <span class="wf-insp-label">Attached NOTAM History (${permit.notams.length})</span>
+          ${permit.notams.map((ntm) => `
+            <div class="flex flex-col gap-0.5 py-1 border-b border-slate-200 last:border-b-0">
+              <div class="flex items-center gap-2">
+                <span class="${ntm.status === 'ACTIVE' ? 'wf-badge-active' : 'wf-badge-done'}">${ntm.status === 'ACTIVE' ? 'Active' : 'Past'}</span>
+                <span class="text-xs font-bold">${ntm.notam_number}</span>
+              </div>
+              <button type="button" class="notam-doc-link text-[11px] text-left underline cursor-pointer truncate" style="color: var(--color-accent);" data-notam-file="${ntm.file_name}" title="${ntm.file_name}">${ntm.file_name}</button>
             </div>
           `).join('')}
         </div>` : (permit.notam_reference ? `
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-gray-500 font-semibold">NOTAM Reference</span>
-          <span class="font-mono text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">${permit.notam_reference}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">NOTAM Reference</span>
+          <span class="wf-badge-notam mt-0.5">${permit.notam_reference}</span>
         </div>
         ${permit.notam_file ? `
-        <div class="flex justify-between items-center text-xs">
-          <span class="text-gray-500 font-semibold">Attached NOTAM</span>
-          <span class="notam-doc-link text-indigo-600 font-semibold hover:underline cursor-pointer truncate max-w-[180px]" data-notam-file="${permit.notam_file}" title="${permit.notam_file}">${permit.notam_file}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Attached NOTAM</span>
+          <button type="button" class="notam-doc-link wf-insp-value text-left underline cursor-pointer" style="color: var(--color-accent);" data-notam-file="${permit.notam_file}" title="${permit.notam_file}">${permit.notam_file}</button>
         </div>` : ''}` : '')}
       </div>
     </div>
 
     <!-- NOTAM Airspace Attachment Panel -->
-    <div class="p-6 border-b border-black/5 space-y-3 bg-indigo-50/20">
-      <div class="flex items-center justify-between">
-        <h3 class="text-[10px] uppercase font-extrabold text-indigo-600 tracking-wider">AirNav NOTAM Airspace</h3>
-        ${permit.notam_reference ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">LINKED</span>' : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">NO NOTAM</span>'}
+    <div class="wf-insp-section space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="wf-insp-title">AirNav NOTAM Airspace</h3>
+        ${permit.notam_reference ? '<span class="wf-badge-active whitespace-nowrap">Linked</span>' : '<span class="wf-badge-done whitespace-nowrap">No NOTAM</span>'}
       </div>
       <input type="file" id="notam-attach-input" accept=".pdf" class="hidden">
-      <button id="btn-attach-notam" class="w-full py-2 bg-white hover:bg-indigo-50 text-indigo-700 font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 border border-indigo-200 shadow-sm">
-        <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
-        ${permit.notam_file ? 'Update Attached NOTAM (.pdf)' : 'Attach NOTAM PDF (.pdf)'}
+      <button type="button" id="btn-attach-notam" class="w-full py-2.5 px-3 text-xs font-bold whitespace-nowrap flex items-center justify-center gap-2 transition-colors" style="border: 2px solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink);">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+        <span>${permit.notam_file ? 'Update NOTAM PDF' : 'Attach NOTAM PDF'}</span>
       </button>
       ${permit.notams && permit.notams.length > 0 ? `
-      <div class="text-[10px] text-gray-600 bg-white p-2.5 rounded-xl border border-black/5 space-y-2">
-        <div class="flex justify-between items-center font-bold text-gray-700 pb-1 border-b border-gray-100">
-          <span>Active Airspace NOTAM</span>
-          <span class="text-indigo-600 font-mono">${permit.notam_reference}</span>
+      <div class="pt-1 space-y-1 text-xs">
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Active Airspace NOTAM</span>
+          <span class="wf-insp-value font-bold">${permit.notam_reference}</span>
         </div>
-        <div class="space-y-1">
-          ${permit.notams.map(ntm => `
-            <div class="p-1.5 rounded-lg ${ntm.status === 'ACTIVE' ? 'bg-indigo-50/70 border border-indigo-100' : 'bg-gray-50 border border-gray-100'} text-[9.5px]">
-              <div class="flex justify-between items-center">
-                <b class="${ntm.status === 'ACTIVE' ? 'text-indigo-900' : 'text-gray-700'}">${ntm.notam_number}</b>
-                <span class="font-extrabold text-[8.5px] px-1.5 py-0.5 rounded ${ntm.status === 'ACTIVE' ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-600'}">${ntm.status}</span>
-              </div>
-              <div class="text-gray-500 flex justify-between mt-0.5">
-                <span>Period: ${ntm.date_start} s/d ${ntm.date_end}</span>
-                <span>${ntm.ceiling_ft} FT ${ntm.datum}</span>
-              </div>
-            </div>
-          `).join('')}
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Current Ceiling</span>
+          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
         </div>
-        <div class="flex justify-between font-medium pt-1 text-gray-500 border-t border-gray-100">
-          <span>Current Ceiling:</span> <b class="text-indigo-600">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b>
-        </div>
-        <div class="flex justify-between font-medium text-gray-500">
-          <span>Active Boundary Vertices:</span> <b class="text-emerald-600">${countCoordinatesVertices(permit.coordinates)} points</b>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Boundary Vertices</span>
+          <span class="wf-insp-value font-bold">${countCoordinatesVertices(permit.coordinates)} points</span>
         </div>
       </div>` : (permit.notam_reference ? `
-      <div class="text-[10px] text-gray-500 bg-white p-2.5 rounded-xl border border-black/5 space-y-1">
-        <div class="flex justify-between font-medium"><span>NOTAM:</span> <b class="text-gray-800">${permit.notam_reference}</b></div>
-        <div class="flex justify-between font-medium"><span>Airspace Ceiling:</span> <b class="text-indigo-600">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b></div>
-        <div class="flex justify-between font-medium"><span>Boundary Vertices:</span> <b class="text-emerald-600">${countCoordinatesVertices(permit.coordinates)} points</b></div>
+      <div class="pt-1 space-y-1 text-xs">
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">NOTAM</span>
+          <span class="wf-insp-value font-bold">${permit.notam_reference}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Airspace Ceiling</span>
+          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Boundary Vertices</span>
+          <span class="wf-insp-value font-bold">${countCoordinatesVertices(permit.coordinates)} points</span>
+        </div>
       </div>` : (countCoordinatesVertices(permit.coordinates) >= 3 ? `
-      <div class="text-[10px] text-emerald-800 bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-200/60 space-y-1">
-        <div class="flex justify-between font-medium"><span>Boundary Polygon:</span> <b class="text-emerald-900">${permit.coordinate_source || 'Permit Attachment'}</b></div>
-        <div class="flex justify-between font-medium"><span>Airspace Ceiling:</span> <b class="text-emerald-700">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</b></div>
-        <div class="flex justify-between font-medium"><span>Boundary Vertices:</span> <b class="text-emerald-700">${countCoordinatesVertices(permit.coordinates)} points (From Permit)</b></div>
-        <div class="text-[9px] text-emerald-600 italic mt-0.5">AirNav NOTAM pending. You can still attach NOTAM PDF above when published.</div>
+      <div class="pt-1 space-y-1 text-xs">
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Boundary Polygon</span>
+          <span class="wf-insp-value font-bold">${permit.coordinate_source || 'Permit Attachment'} (${countCoordinatesVertices(permit.coordinates)} points)</span>
+        </div>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Airspace Ceiling</span>
+          <span class="wf-insp-value font-bold">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
+        </div>
+        <p class="text-[11px] pt-1" style="color: var(--color-muted);">AirNav NOTAM pending. Attach the NOTAM PDF above once published.</p>
       </div>` : ''))}
     </div>
 
-    <!-- Real-Time Spatial Conflict Matrix -->
-    <div class="p-6 border-b border-black/5 space-y-3 bg-gradient-to-br from-slate-50 to-indigo-50/20">
-      <div class="flex items-center justify-between">
-        <h3 class="text-[10px] uppercase font-extrabold text-indigo-700 tracking-wider flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-          Spatial Conflict Matrix
-        </h3>
-        <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ${spatialMatrix.badgeClass}">
-          ${spatialMatrix.badgeText}
-        </span>
+    <!-- Spatial Conflict Matrix (flattened single-surface flight strip) -->
+    <div class="wf-insp-section space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="wf-insp-title">Spatial Conflict Matrix</h3>
+        <span class="${spatialMatrix.hasConflict ? 'wf-badge-pending' : 'wf-badge-active'} whitespace-nowrap">${spatialMatrix.badgeText}</span>
       </div>
 
-      <!-- Pre-Flight Airspace Proximity -->
-      <div class="bg-white p-3 rounded-2xl border border-black/5 space-y-2 text-xs shadow-xs">
-        <div class="text-[9px] font-bold uppercase text-gray-400 tracking-wider">1. Pre-Flight Airspace Advisory</div>
-        <div class="flex justify-between items-center">
-          <span class="text-gray-500 font-semibold">Aerodrome Buffer:</span>
-          <span class="text-right ${spatialMatrix.kkopClass}">${spatialMatrix.kkopText}</span>
+      <div class="space-y-1">
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Aerodrome Buffer</span>
+          <span class="wf-insp-value font-bold">${spatialMatrix.kkopText}</span>
         </div>
-        <div class="flex justify-between items-center">
-          <span class="text-gray-500 font-semibold">Concurrent Traffic:</span>
-          <span class="text-right ${spatialMatrix.trafficClass}">${spatialMatrix.trafficText}</span>
+        <div class="wf-insp-kv">
+          <span class="wf-insp-label">Concurrent Traffic</span>
+          <span class="wf-insp-value mt-0.5 ${spatialMatrix.hasConflict ? 'wf-badge-pending' : 'font-bold'}">${spatialMatrix.trafficText}</span>
         </div>
-        <div class="text-[10px] text-gray-500 italic bg-gray-50 p-2 rounded-xl border border-black/5">
-          ${spatialMatrix.advisorySummary}
-        </div>
-
-        ${spatialMatrix.hasConflict ? `
-        <!-- Inter-Permit Conflicting Operations List -->
-        <div class="pt-2 border-t border-gray-100 space-y-1.5">
-          <div class="text-[9px] font-extrabold uppercase tracking-wider text-rose-700 flex items-center gap-1">
-            <svg class="w-3 h-3 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-            Conflicting Concurrent Operations
-          </div>
-          ${spatialMatrix.conflictList.map(c => `
-          <div class="p-2.5 rounded-xl border ${c.isDirectOverlap ? 'bg-rose-50/70 border-rose-200' : (c.isPotential ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-gray-200')} text-[10px] space-y-1.5">
-            <div class="flex items-center justify-between font-bold gap-2">
-              <span class="text-gray-900 truncate" title="${c.operator}">${c.operator}</span>
-              <span class="px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase shrink-0 ${c.isDirectOverlap ? 'bg-red-600 text-white' : (c.isPotential ? 'bg-amber-600 text-white shadow-xs' : 'bg-gray-600 text-white')}">
-                ${c.badgeLabel}
-              </span>
-            </div>
-            <div class="flex justify-between text-gray-500 text-[9px]">
-              <span>Permit: <b class="font-mono text-gray-700">${c.permit_id}</b></span>
-              <span>${c.dateRange}</span>
-            </div>
-            <div class="text-[9px] ${c.isPotential ? 'text-amber-800 bg-amber-100/60 p-1.5 rounded-lg border border-amber-200' : 'text-gray-600 italic'}">
-              ${c.isPotential ? `<strong>Notice:</strong> ${c.note}` : c.note}
-            </div>
-            <button class="btn-compare-conflict w-full mt-1 py-1 rounded-lg text-[9px] font-bold transition-all flex items-center justify-center gap-1 border ${c.isDirectOverlap ? 'bg-white hover:bg-rose-100 text-rose-700 border-rose-300' : 'bg-white hover:bg-amber-100 text-amber-800 border-amber-300'}" data-permit-id="${c.permit_id}">
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-              View Airspace on Map
-            </button>
-          </div>
-          `).join('')}
-        </div>` : ''}
+        <p class="text-[11px] leading-relaxed pt-2" style="color: var(--color-ink-2);">${spatialMatrix.advisorySummary}</p>
       </div>
 
-      <!-- Post-Flight Telemetry Breach Audit -->
-      <div class="bg-white p-3 rounded-2xl border border-black/5 space-y-2 text-xs shadow-xs">
-        <div class="flex items-center justify-between">
-          <span class="text-[9px] font-bold uppercase text-gray-400 tracking-wider">2. Post-Flight Fleet Audit</span>
-          <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${sortieAudit.badgeClass}">${sortieAudit.badgeText}</span>
+      ${spatialMatrix.hasConflict ? `
+      <div class="pt-3 border-t border-slate-300 space-y-3">
+        <div class="text-[11px] font-bold" style="color: var(--color-error);">Conflicting Concurrent Operations</div>
+        ${spatialMatrix.conflictList.map(c => `
+        <div class="pb-3 border-b border-slate-200 last:border-b-0 space-y-1.5 text-xs">
+          <div class="font-bold leading-snug" style="color: var(--color-ink);">${c.operator}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="${c.isDirectOverlap ? 'wf-badge-notam' : 'wf-badge-pending'}">${c.badgeLabel}</span>
+            <span class="text-[11px]" style="color: var(--color-muted);">${c.dateRange}</span>
+          </div>
+          <div class="text-[11px] select-all" style="color: var(--color-ink-2);">Permit: <b>${c.permit_id}</b></div>
+          <p class="text-[11px] leading-relaxed" style="color: var(--color-muted);">${c.note}</p>
+          <button type="button" class="btn-compare-conflict w-full mt-1 py-2 text-[11px] font-bold transition-colors" style="border: 2px solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink);" data-permit-id="${c.permit_id}">
+            View Airspace on Map
+          </button>
+        </div>
+        `).join('')}
+      </div>` : ''}
+
+      <div class="pt-3 border-t border-slate-300 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="wf-insp-label m-0">Post-Flight Fleet Audit</span>
+          <span class="${sortieAudit.hasSorties ? (sortieAudit.geoBreaches + sortieAudit.altBreaches + sortieAudit.kkopBreaches === 0 ? 'wf-badge-active' : 'wf-badge-pending') : 'wf-badge-done'} whitespace-nowrap">${sortieAudit.badgeText}</span>
         </div>
         ${sortieAudit.hasSorties ? `
-        <div class="space-y-1.5 pt-1">
-          <div class="flex justify-between items-center">
-            <span class="text-gray-500 font-semibold">Geofence Compliance:</span>
-            <span class="font-bold ${sortieAudit.geoBreaches === 0 ? 'text-emerald-600' : 'text-red-600 animate-pulse'}">
-              ${sortieAudit.geoBreaches === 0 ? '100% Within Boundaries' : `${sortieAudit.geoBreaches} Perimeter Breach Event(s)`}
-            </span>
+        <div class="space-y-1 text-xs">
+          <div class="wf-insp-kv">
+            <span class="wf-insp-label">Geofence Compliance</span>
+            <span class="wf-insp-value font-bold">${sortieAudit.geoBreaches === 0 ? 'Within Boundaries' : `${sortieAudit.geoBreaches} Perimeter Breach Event(s)`}</span>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-gray-500 font-semibold">NOTAM Ceiling Compliance:</span>
-            <span class="font-bold ${sortieAudit.altBreaches === 0 ? 'text-emerald-600' : 'text-red-600 animate-pulse'}">
-              ${sortieAudit.altBreaches === 0 
-                ? `Compliant (Peak ${Math.round(sortieAudit.ceilingSpec?.isAmsl ? sortieAudit.maxAmsl : sortieAudit.maxAgl)} ft ${sortieAudit.ceilingSpec?.datum || 'ft'})` 
-                : `Breached (Max ${Math.round(sortieAudit.ceilingSpec?.isAmsl ? sortieAudit.maxAmsl : sortieAudit.maxAgl)} ft ${sortieAudit.ceilingSpec?.datum} > ${sortieAudit.ceilingSpec?.limit} ft ${sortieAudit.ceilingSpec?.datum} NOTAM)`}
-            </span>
+          <div class="wf-insp-kv">
+            <span class="wf-insp-label">NOTAM Ceiling Compliance</span>
+            <span class="wf-insp-value font-bold">${sortieAudit.altBreaches === 0
+        ? `Compliant (Peak ${Math.round(sortieAudit.ceilingSpec?.isAmsl ? sortieAudit.maxAmsl : sortieAudit.maxAgl)} ft ${sortieAudit.ceilingSpec?.datum || 'ft'})`
+        : `Breached (Max ${Math.round(sortieAudit.ceilingSpec?.isAmsl ? sortieAudit.maxAmsl : sortieAudit.maxAgl)} ft ${sortieAudit.ceilingSpec?.datum} > ${sortieAudit.ceilingSpec?.limit} ft)`}</span>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="text-gray-500 font-semibold">KKOP Separation:</span>
-            <span class="font-bold ${sortieAudit.kkopBreaches === 0 ? 'text-emerald-600' : 'text-red-600 animate-pulse'}">
-              ${sortieAudit.kkopBreaches === 0 ? 'Safe Corridor Clear' : `${sortieAudit.kkopBreaches} Zone Penetrations`}
-            </span>
+          <div class="wf-insp-kv">
+            <span class="wf-insp-label">KKOP Separation</span>
+            <span class="wf-insp-value font-bold">${sortieAudit.kkopBreaches === 0 ? 'Safe Corridor Clear' : `${sortieAudit.kkopBreaches} Zone Penetrations`}</span>
           </div>
-          <div class="text-[10px] text-gray-500 pt-1 border-t border-gray-100">
-            ${sortieAudit.summaryText}
-          </div>
+          <p class="text-[11px] pt-1" style="color: var(--color-muted);">${sortieAudit.summaryText}</p>
         </div>` : `
-        <div class="text-[10px] text-gray-400 italic py-1">
-          Attach flight logs below to compute post-flight geofence and altitude verification.
-        </div>`}
+        <p class="text-[11px]" style="color: var(--color-muted);">
+          Attach flight logs below to compute geofence and altitude verification.
+        </p>`}
       </div>
     </div>
 
     <!-- Multi-Flight Sortie Management Panel -->
-    <div class="p-6 border-b border-black/5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-[10px] uppercase font-extrabold text-gray-700 tracking-wider">Flight Sorties & Operations</h3>
-          <span class="text-[9px] text-gray-400">Multi-log telemetry & 4D trajectory tracking</span>
-        </div>
-        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${sorties.length > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-gray-100 text-gray-500'}">
-          ${sorties.length} Sortie${sorties.length !== 1 ? 's' : ''}
-        </span>
+    <div class="wf-insp-section space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="wf-insp-title">Flight Sorties</h3>
+        <span class="${sorties.length > 0 ? 'wf-badge-active' : 'wf-badge-done'} whitespace-nowrap">${sorties.length} Sortie${sorties.length !== 1 ? 's' : ''}</span>
       </div>
 
       ${sortieAudit.hasSorties ? `
-      <!-- Cumulative Fleet Telemetry Card -->
-      <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <div class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></div>
-            <span class="text-[9px] font-extrabold uppercase tracking-wider text-indigo-200">Cumulative Fleet Telemetry</span>
-          </div>
-          <span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-mono">${sortieAudit.totalPoints.toLocaleString()} GPS Pts</span>
+      <div class="p-3 space-y-2" style="background: var(--color-ink); color: var(--color-paper); border: 2px solid var(--color-ink);">
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="font-bold">Cumulative Telemetry</span>
+          <span style="color: var(--color-accent-2);">${sortieAudit.totalPoints.toLocaleString()} GPS Pts</span>
         </div>
-
-        <div class="grid grid-cols-3 gap-2 text-center pt-1 border-t border-white/10">
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700 text-center">
           <div>
-            <span class="text-[8px] font-bold text-indigo-300 uppercase block">Total Flight Time</span>
-            <span class="text-xs font-extrabold text-white">${sortieAudit.totalDurationFormatted}</span>
+            <span class="text-[9px] block opacity-75">Time</span>
+            <span class="text-xs font-bold" style="color: var(--color-accent-2);">${sortieAudit.totalDurationFormatted}</span>
           </div>
           <div>
-            <span class="text-[8px] font-bold text-indigo-300 uppercase block">Distance Traveled</span>
-            <span class="text-xs font-extrabold text-cyan-300">${sortieAudit.totalDistanceKm} km</span>
+            <span class="text-[9px] block opacity-75">Distance</span>
+            <span class="text-xs font-bold" style="color: var(--color-accent-2);">${sortieAudit.totalDistanceKm} km</span>
           </div>
           <div>
-            <span class="text-[8px] font-bold text-indigo-300 uppercase block">Total Sorties</span>
-            <span class="text-xs font-extrabold text-emerald-300">${sortieAudit.totalSorties} Sorties</span>
+            <span class="text-[9px] block opacity-75">Sorties</span>
+            <span class="text-xs font-bold" style="color: var(--color-accent-2);">${sortieAudit.totalSorties}</span>
           </div>
         </div>
       </div>` : ''}
 
-      <!-- Action Buttons -->
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <input type="file" id="sortie-upload-input" accept=".ulg,.txt,.dat,.csv,.kml" class="hidden">
-        <button id="btn-upload-sortie" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm shadow-indigo-600/20 active:scale-98">
-          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-          Attach Flight Log (.ulg, .txt, .dat, .csv, .kml)
+        <button type="button" id="btn-upload-sortie" class="w-full py-2.5 px-3 text-xs font-bold whitespace-nowrap flex items-center justify-center gap-2" style="background: var(--color-accent); color: var(--color-accent-ink); border: 2px solid var(--color-accent);">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Attach Flight Log</span>
         </button>
+        <p class="text-[10.5px] text-center" style="color: var(--color-muted);">Formats: .ulg, .txt, .dat, .csv, .kml</p>
 
         ${sorties.length > 1 ? `
-        <button id="btn-toggle-all-sorties" class="w-full py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border ${isShowingAllSorties ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'}">
-          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-          ${isShowingAllSorties ? 'Hide All Tracks from Map' : 'Show All Tracks on Map (Multi-Track)'}
+        <button type="button" id="btn-toggle-all-sorties" class="w-full py-2 text-xs font-bold transition-colors" style="border: 2px solid var(--color-ink); background: ${isShowingAllSorties ? 'var(--color-ink)' : 'var(--color-paper-3)'}; color: ${isShowingAllSorties ? 'var(--color-paper)' : 'var(--color-ink)'};">
+          ${isShowingAllSorties ? 'Hide All Tracks' : 'Show All Tracks on Map'}
         </button>` : ''}
       </div>
 
-      <!-- Sortie Items List -->
       ${sorties.length === 0 ? `
-      <div class="text-center py-6 px-4 border border-dashed border-gray-200 rounded-2xl bg-gray-50/50 space-y-1.5">
-        <svg class="w-8 h-8 text-gray-300 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <p class="text-xs font-bold text-gray-600">No Sortie Logs Attached</p>
-        <p class="text-[10px] text-gray-400">Upload PX4 (.ulg), DJI (.txt, .dat) or telemetry (.kml, .csv) to verify flight compliance.</p>
+      <div class="py-5 px-3 text-center space-y-1" style="border: 1px dashed var(--color-ink-rule); background: var(--color-paper-2);">
+        <p class="text-xs font-bold" style="color: var(--color-ink);">No Sortie Logs Attached</p>
+        <p class="text-[11px]" style="color: var(--color-muted);">Upload a PX4, DJI, or KML log to verify compliance.</p>
       </div>` : `
       <div class="space-y-3">
         ${sorties.map((s) => {
@@ -2900,60 +2804,47 @@ function renderInspector() {
           const kkopOk = s.compliance ? s.compliance.kkop_compliant : true;
 
           return `
-          <div class="bg-white border ${isHighlighted ? 'border-cyan-500 shadow-md ring-2 ring-cyan-400/20' : 'border-black/5 shadow-xs'} rounded-2xl p-3.5 space-y-2.5 transition-all">
-            <!-- Title & Format Badges -->
+          <div class="p-3 space-y-2.5" style="border: 2px solid ${isHighlighted ? 'var(--color-accent)' : 'var(--color-ink)'}; background: var(--color-paper-3);">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 uppercase font-mono">${s.file_type || 'LOG'}</span>
-                  <span class="text-[10px] font-bold text-gray-800 truncate" title="${s.sortie_name}">${s.sortie_name}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="wf-badge-notam">${s.file_type || 'LOG'}</span>
+                  <span class="text-[11px] font-bold truncate" title="${s.sortie_name}">${s.sortie_name}</span>
                 </div>
-                <div class="text-[10px] text-gray-400 mt-0.5">${s.date_time || 'Recorded'} · ${(s.file_size_mb || 0.5).toFixed(1)} MB</div>
+                <div class="text-[10.5px] mt-0.5" style="color: var(--color-muted);">${s.date_time || 'Recorded'} / ${(s.file_size_mb || 0.5).toFixed(1)} MB</div>
               </div>
-              <button class="btn-delete-sortie text-gray-300 hover:text-rose-500 transition-colors p-1" data-sortie-id="${s.id}" title="Remove Sortie">
+              <button type="button" class="btn-delete-sortie text-slate-500 hover:text-rose-600 transition-colors p-1.5" data-sortie-id="${s.id}" aria-label="Tahan 1 detik untuk menghapus sortie" title="Tahan 1 detik untuk menghapus sortie">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
             </div>
 
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-3 gap-2 bg-gray-50/80 p-2 rounded-xl text-center">
+            <div class="grid grid-cols-3 gap-2 py-2 border-y border-slate-200 text-center">
               <div>
-                <span class="text-[8px] font-bold text-gray-400 uppercase block">Duration</span>
-                <span class="text-[11px] font-bold text-gray-700">${s.stats?.duration_formatted || '--'}</span>
+                <span class="text-[9.5px] block" style="color: var(--color-muted);">Duration</span>
+                <span class="text-[11px] font-bold">${s.stats?.duration_formatted || '--'}</span>
               </div>
               <div>
-                <span class="text-[8px] font-bold text-gray-400 uppercase block">Max AGL</span>
-                <span class="text-[11px] font-bold ${altOk ? 'text-emerald-600' : 'text-red-600'}">${s.stats?.max_agl_ft || 0} ft</span>
+                <span class="text-[9.5px] block" style="color: var(--color-muted);">Max AGL</span>
+                <span class="text-[11px] font-bold">${s.stats?.max_agl_ft || 0} ft</span>
               </div>
               <div>
-                <span class="text-[8px] font-bold text-gray-400 uppercase block">Max Speed</span>
-                <span class="text-[11px] font-bold text-gray-700">${s.stats?.max_speed_kts || 0} kts</span>
+                <span class="text-[9.5px] block" style="color: var(--color-muted);">Max Speed</span>
+                <span class="text-[11px] font-bold">${s.stats?.max_speed_kts || 0} kts</span>
               </div>
             </div>
 
-            <!-- Compliance Pills -->
-            <div class="flex items-center gap-1.5 flex-wrap text-[9px] font-bold">
-              <span class="px-2 py-0.5 rounded-md ${altOk ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
-                Ceiling: ${altOk ? 'OK' : 'BREACH'}
-              </span>
-              <span class="px-2 py-0.5 rounded-md ${geoOk ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
-                Geofence: ${geoOk ? 'OK' : 'BREACH'}
-              </span>
-              <span class="px-2 py-0.5 rounded-md ${kkopOk ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
-                KKOP: ${kkopOk ? 'OK' : 'BREACH'}
-              </span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="${altOk ? 'wf-badge-active' : 'wf-badge-pending'}">Ceiling: ${altOk ? 'OK' : 'Breach'}</span>
+              <span class="${geoOk ? 'wf-badge-active' : 'wf-badge-pending'}">Geofence: ${geoOk ? 'OK' : 'Breach'}</span>
+              <span class="${kkopOk ? 'wf-badge-active' : 'wf-badge-pending'}">KKOP: ${kkopOk ? 'OK' : 'Breach'}</span>
             </div>
 
-            <!-- Action Buttons -->
             <div class="grid grid-cols-2 gap-2 pt-1">
-              <button class="btn-view-sortie py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 border ${isHighlighted ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm' : 'bg-white hover:bg-cyan-50 text-cyan-700 border-cyan-200'}" data-sortie-id="${s.id}">
-                <svg class="w-3.5 h-3.5 ${isHighlighted ? 'text-white' : 'text-cyan-600'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+              <button type="button" class="btn-view-sortie py-1.5 px-2 text-[11px] font-bold" style="border: 2px solid var(--color-ink); background: ${isHighlighted ? 'var(--color-accent)' : 'var(--color-paper-3)'}; color: ${isHighlighted ? 'var(--color-accent-ink)' : 'var(--color-ink)'};" data-sortie-id="${s.id}">
                 ${isHighlighted ? 'Hide Track' : 'View on Map'}
               </button>
-
-              <button class="btn-studio-sortie py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200" data-sortie-id="${s.id}">
-                <svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                Universal Studio
+              <button type="button" class="btn-studio-sortie py-1.5 px-2 text-[11px] font-bold" style="border: 2px solid var(--color-ink); background: var(--color-paper-2); color: var(--color-ink);" data-sortie-id="${s.id}">
+                Flight Studio
               </button>
             </div>
           </div>`;
@@ -2961,33 +2852,25 @@ function renderInspector() {
       </div>`}
     </div>
 
-    <!-- AirNav Towers Region VI Emergency contacts -->
-    <div class="p-6 border-b border-black/5 space-y-3">
-      <h3 class="text-[10px] uppercase font-extrabold text-red-500 tracking-wider">Emergency Communications</h3>
-      <div class="bg-red-50 border border-red-200 p-3.5 rounded-2xl space-y-2 text-xs">
-        <div class="flex justify-between items-center">
-          <span class="font-bold text-red-700">${tower.name}</span>
-          <span class="font-mono text-gray-600 select-all font-semibold">${tower.phone}</span>
-        </div>
-        <div class="flex justify-between items-center">
-          <span class="font-bold text-red-700">Otoritas Bandar Udara VI</span>
-          <span class="font-mono text-gray-600 select-all font-semibold">+62 (751) 81925</span>
-        </div>
+    <!-- Emergency Communications -->
+    <div class="wf-insp-section space-y-2">
+      <h3 class="wf-insp-title" style="color: var(--color-error);">Emergency Communications</h3>
+      <div class="wf-insp-kv">
+        <span class="wf-insp-label">${tower.name}</span>
+        <span class="wf-insp-value font-bold select-all">${tower.phone}</span>
+      </div>
+      <div class="wf-insp-kv">
+        <span class="wf-insp-label">Otoritas Bandar Udara VI</span>
+        <span class="wf-insp-value font-bold select-all">+62 (751) 81925</span>
       </div>
     </div>
 
-    <!-- Safety Action Checklist -->
-    <div class="p-6 space-y-3">
-      <h3 class="text-[10px] uppercase font-extrabold text-gray-400 tracking-wider">Emergency Checklist</h3>
-      <ul class="text-xs text-gray-500 space-y-2.5 font-medium">
-        <li class="flex items-start gap-2.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-red-400 mt-1.5 shrink-0"></span>
-          <span>Initiate immediate <strong>Return-To-Home (RTH)</strong> if link drops for &gt;15s.</span>
-        </li>
-        <li class="flex items-start gap-2.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-red-400 mt-1.5 shrink-0"></span>
-          <span>Contact AirNav Padang tower immediately if drone breaches max ceiling limits.</span>
-        </li>
+    <!-- Safety Checklist -->
+    <div class="p-5 space-y-2">
+      <h3 class="wf-insp-title">Emergency Checklist</h3>
+      <ul class="text-[11px] space-y-2 leading-relaxed" style="color: var(--color-ink-2);">
+        <li>Initiate Return-To-Home (RTH) if link drops for more than 15s.</li>
+        <li>Contact AirNav Padang tower immediately on any ceiling breach.</li>
       </ul>
     </div>
   `;
@@ -3137,10 +3020,12 @@ function renderInspector() {
   });
 
   document.querySelectorAll('.btn-delete-sortie').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const sId = btn.getAttribute('data-sortie-id');
-      removeSortie(permit.permit_id, sId);
-    });
+    const sId = btn.getAttribute('data-sortie-id');
+    if (typeof window.bindHoldToDelete === 'function') {
+      window.bindHoldToDelete(btn, () => removeSortie(permit.permit_id, sId), 1000);
+    } else {
+      btn.addEventListener('click', () => removeSortie(permit.permit_id, sId));
+    }
   });
 
   // Wire up conflict airspace compare buttons
@@ -3779,7 +3664,7 @@ function plotSingleSortieOnMap(sortie, permit, fitBounds = true) {
         weight: 2
       }).addTo(map).bindPopup(`
         <div class="text-xs p-1">
-          <b class="text-red-700">⚠️ Geofence Breach Event</b><br/>
+          <b class="text-red-700">Geofence Breach Event</b><br/>
           <span class="text-gray-600">Drone exited approved NOTAM perimeter</span><br/>
           <span class="text-[10px] text-gray-500 font-mono">Lat: ${breachPt[0].toFixed(5)}, Lon: ${breachPt[1].toFixed(5)}</span>
         </div>
@@ -3800,7 +3685,7 @@ function plotSingleSortieOnMap(sortie, permit, fitBounds = true) {
   }).addTo(map).bindPopup(`
     <div class="text-xs p-1">
       <b class="text-emerald-700">${sortie.sortie_name}</b><br/>
-      <span>🟢 Takeoff Location</span><br/>
+      <span>Takeoff Location</span><br/>
       <span class="text-gray-500">Max AGL: <b>${sortie.stats?.max_agl_ft || 0} ft</b></span>
     </div>
   `);
@@ -3815,7 +3700,7 @@ function plotSingleSortieOnMap(sortie, permit, fitBounds = true) {
   }).addTo(map).bindPopup(`
     <div class="text-xs p-1">
       <b class="text-sky-700">${sortie.sortie_name}</b><br/>
-      <span>🔵 Landing / End of Mission</span><br/>
+      <span>Landing / End of Mission</span><br/>
       <span class="text-gray-500">Duration: <b>${sortie.stats?.duration_formatted || '--'}</b></span>
     </div>
   `);
@@ -3831,7 +3716,7 @@ function plotSingleSortieOnMap(sortie, permit, fitBounds = true) {
   }
 
   if (breachSegmentCount > 0) {
-    showToast(`⚠️ Spatial Alert: ${breachSegmentCount} route segment(s) outside permit polygon!`, "warning");
+    showToast(`Spatial Alert: ${breachSegmentCount} route segment(s) outside permit polygon!`, "warning");
   }
 
   renderInspector(permit);
@@ -3991,7 +3876,7 @@ async function processSortieFromPath(filePath, fileName, fileSize, permit) {
 
   try {
     if (ext === 'ulg' || ext === 'txt' || ext === 'dat') {
-      const key = djiApiKey || '07dadcba863fab453c6b46999a38eea';
+      const key = djiApiKey || '';
       let parseResult = null;
       if (window.api && window.api.parseFlightLog) {
         parseResult = await window.api.parseFlightLog(filePath, key, null, []);
@@ -4697,22 +4582,22 @@ function updateEvaluationStatusUI() {
 
   const altEl = document.getElementById('log-max-alt');
   altEl.innerHTML = `${Math.round(flightLogData.maxAltitude)} ft <span class="text-[9px] text-gray-400">/ ${selectedPermit.max_altitude_ft} ft limit</span>`;
-  altEl.className = flightLogData.altCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600 animate-pulse";
+  altEl.className = flightLogData.altCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600";
 
   const speedEl = document.getElementById('log-max-speed');
   speedEl.innerHTML = `${Math.round(flightLogData.maxSpeed)} knots <span class="text-[9px] text-gray-400">/ 87 limit</span>`;
-  speedEl.className = flightLogData.speedCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600 animate-pulse";
+  speedEl.className = flightLogData.speedCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600";
 
   const geoEl = document.getElementById('log-geofence');
   geoEl.textContent = flightLogData.geofenceCompliant ? "Compliant (100% in bounds)" : `Breached (${flightLogData.breachCount} points out)`;
-  geoEl.className = flightLogData.geofenceCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600 animate-pulse";
+  geoEl.className = flightLogData.geofenceCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600";
 
   // KKOP Status UI
   const kkopEl = document.getElementById('log-kkop');
   if (kkopEl) {
     if (flightLogData.kkopBreached) {
       kkopEl.textContent = `Breached (outside permit in ${flightLogData.breachedAirports.join(', ')} KKOP)`;
-      kkopEl.className = "font-bold text-red-600 animate-pulse";
+      kkopEl.className = "font-bold text-red-600";
     } else if (flightLogData.authorizedAirports && flightLogData.authorizedAirports.length > 0) {
       kkopEl.textContent = `Authorized KKOP (${flightLogData.authorizedAirports.join(', ')})`;
       kkopEl.className = "font-bold text-emerald-600";
@@ -4727,13 +4612,13 @@ function updateEvaluationStatusUI() {
   if (timeEl) {
     if (flightLogData.daylightBreached && flightLogData.permitTimeBreached) {
       timeEl.textContent = `Breached (Night flight & Out of permit window)`;
-      timeEl.className = "font-bold text-red-600 animate-pulse";
+      timeEl.className = "font-bold text-red-600";
     } else if (flightLogData.daylightBreached) {
       timeEl.textContent = `Breached (Night flight)`;
-      timeEl.className = "font-bold text-red-600 animate-pulse";
+      timeEl.className = "font-bold text-red-600";
     } else if (flightLogData.permitTimeBreached) {
       timeEl.textContent = `Breached (Out of permit window)`;
-      timeEl.className = "font-bold text-red-600 animate-pulse";
+      timeEl.className = "font-bold text-red-600";
     } else {
       timeEl.textContent = "Compliant (Daylight & within window)";
       timeEl.className = "font-bold text-emerald-600";
@@ -4998,9 +4883,9 @@ function processTelemetryCsv(file) {
       if (timeData.length === 0) throw new Error('No valid flight data found after filtering.');
 
       // Summary statistics
-      const maxSpeed = Math.max(...speedData);
-      const maxAgl = Math.max(...aglData);
-      const maxAmsl = Math.max(...amslData);
+      const maxSpeed = speedData.reduce((m, v) => (v > m ? v : m), -Infinity);
+      const maxAgl = aglData.reduce((m, v) => (v > m ? v : m), -Infinity);
+      const maxAmsl = amslData.reduce((m, v) => (v > m ? v : m), -Infinity);
       const duration = timeData[timeData.length - 1];
 
       // Find takeoff and landing indices to calculate average values during flight phase (takeoff to landing)
@@ -5411,8 +5296,8 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
   combinedDatasets.push({
     label: 'Altitude AGL (ft)',
     data: agls,
-    borderColor: '#3b82f6',
-    backgroundColor: 'rgba(59, 130, 246, 0.05)',
+    borderColor: '#2554d9',
+    backgroundColor: 'rgba(37, 84, 217, 0.08)',
     fill: true,
     tension: 0.3,
     borderWidth: 2,
@@ -5425,8 +5310,8 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
     combinedDatasets.push({
       label: 'Altitude AMSL (ft)',
       data: amsls,
-      borderColor: '#8b5cf6',
-      backgroundColor: 'rgba(139, 92, 246, 0.03)',
+      borderColor: '#0f172a',
+      backgroundColor: 'rgba(15, 23, 42, 0.06)',
       fill: true,
       tension: 0.3,
       borderWidth: 1.5,
@@ -5439,8 +5324,8 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
   combinedDatasets.push({
     label: 'Ground Speed (knots)',
     data: speeds,
-    borderColor: '#f97316',
-    backgroundColor: 'rgba(249, 115, 22, 0.04)',
+    borderColor: '#eab308',
+    backgroundColor: 'rgba(234, 179, 8, 0.08)',
     fill: true,
     tension: 0.3,
     borderWidth: 2,
@@ -5509,7 +5394,7 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
   const altDatasets = [{
     label: 'Altitude AGL (ft)',
     data: agls,
-    borderColor: '#3b82f6',
+    borderColor: '#2554d9',
     backgroundColor: 'rgba(59, 130, 246, 0.08)',
     fill: true,
     tension: 0.3,
@@ -5556,7 +5441,7 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
     const amslDatasets = [{
       label: 'Altitude AMSL (ft)',
       data: amsls,
-      borderColor: '#8b5cf6',
+      borderColor: '#0f172a',
       backgroundColor: 'rgba(139, 92, 246, 0.08)',
       fill: true,
       tension: 0.3,
@@ -5603,7 +5488,7 @@ function renderTelemetryChart(timeData, speedData, aglData, amslData, hasAgl, ha
   const speedDatasets = [{
     label: 'Ground Speed (knots)',
     data: speeds,
-    borderColor: '#f97316',
+    borderColor: '#eab308',
     backgroundColor: 'rgba(249, 115, 22, 0.08)',
     fill: true,
     tension: 0.3,
@@ -6177,12 +6062,12 @@ window.downloadConvertedKml = function () {
 const REGULATION_TEXTS = {
   pm37: `
     <div class="space-y-4">
-      <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-black/5 dark:border-white/5 pb-2">PM 37 Tahun 2020 Summary</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Official Title: <em>Pengoperasian Pesawat Udara Tanpa Awak di Ruang Udara yang Dilayani Indonesia</em></p>
+      <h2 class="text-base font-bold text-slate-900 border-b-2 border-slate-900 pb-2">PM 37 Tahun 2020 Summary</h2>
+      <p class="text-xs text-slate-600 font-medium">Official Title: Pengoperasian Pesawat Udara Tanpa Awak di Ruang Udara yang Dilayani Indonesia</p>
       
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. Airspace & Altitude Limits (Butir 2.1)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Airspace & Altitude Limits (Butir 2.1)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Uncontrolled Airspace (&le; 400 ft / 120 m AGL):</strong> Permitted without DGCA approval.</li>
           <li><strong>Uncontrolled Airspace (&gt; 400 ft / 120 m AGL):</strong> Requires Director General of Civil Aviation approval.</li>
           <li><strong>Controlled Airspace:</strong> Always requires DGCA approval regardless of altitude.</li>
@@ -6190,8 +6075,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">2. Controlled Zones & Buffer Zones (Butir 2.2 & 3.13)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">2. Controlled Zones & Buffer Zones (Butir 2.2 & 3.13)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>KKOP (Kawasan Keselamatan Operasi Penerbangan):</strong> Strict No-Fly Zone within lateral airport boundaries unless explicitly authorized.</li>
           <li><strong>Helipad Buffers:</strong> Operating within a <strong>3 Nautical Mile (5.56 km)</strong> radius of a helipad outside KKOP requires official approval.</li>
           <li><strong>Camera Drone Buffers:</strong> Drones equipped with cameras must maintain a minimum <strong>500-meter buffer</strong> from the boundaries of Prohibited or Restricted military/national security zones.</li>
@@ -6199,8 +6084,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">3. Operational Requirements & Timelines (Butir 3.6, 3.7, 3.12, 4.3 & 4.9)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">3. Operational Requirements & Timelines (Butir 3.6, 3.7, 3.12, 4.3 & 4.9)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Daylight Only:</strong> Operations are limited from sunrise to sunset unless a dedicated safety assessment is approved.</li>
           <li><strong>AirNav Coordination:</strong> Operators must submit flight coordination notices to the local Air Traffic Services (ATS) unit at least <strong>24 hours prior</strong> to take-off.</li>
           <li><strong>New Permit Application Lead Time:</strong> Must be submitted at least <strong>14 working days</strong> prior to flight.</li>
@@ -6211,12 +6096,12 @@ const REGULATION_TEXTS = {
   `,
   pm63: `
     <div class="space-y-4">
-      <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-black/5 dark:border-white/5 pb-2">PM 63 Tahun 2021 Summary</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Official Title: <em>Sistem Pesawat Udara Kecil Tanpa Awak (CASR Part 107)</em></p>
+      <h2 class="text-base font-bold text-slate-900 border-b-2 border-slate-900 pb-2">PM 63 Tahun 2021 Summary</h2>
+      <p class="text-xs text-slate-600 font-medium">Official Title: Sistem Pesawat Udara Kecil Tanpa Awak (CASR Part 107)</p>
       
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. Small Unmanned Aircraft (sUA) Operating Limits</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Small Unmanned Aircraft (sUA) Operating Limits</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Maximum Speed:</strong> <strong>87 knots (100 mph / 161 km/h)</strong> calibrated airspeed.</li>
           <li><strong>Maximum Altitude:</strong> <strong>400 feet (120 meters) AGL</strong> (unless flying within a 400 ft radius of a structure and not higher than 400 ft above the structure's top).</li>
           <li><strong>Weather Minimums:</strong> Flight visibility must be at least <strong>3 miles (4.8 km)</strong> from the control station.</li>
@@ -6225,8 +6110,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">2. Operational Restrictions</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">2. Operational Restrictions</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Operations Over People:</strong> Prohibited from flying directly over any non-participating person unless they are under a safe shelter or vehicle.</li>
           <li><strong>Visual Line of Sight (VLOS):</strong> Must maintain direct, unaided visual contact at all times. Visual observers do not satisfy the pilot's VLOS duty.</li>
           <li><strong>Multi-UAS:</strong> A single remote pilot cannot operate more than one drone at a time.</li>
@@ -6234,8 +6119,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">3. Licenses & Reporting</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">3. Licenses & Reporting</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Remote Pilot License:</strong> Mandatory certification from DGCA, valid for <strong>24 months</strong>. Recurrency check required.</li>
           <li><strong>Accident Reporting:</strong> Must report any drone incident resulting in serious injury, loss of consciousness, or property damage exceeding $500 (or equivalent) to the DGCA/nearest Airport Authority within <strong>10 calendar days</strong>.</li>
         </ul>
@@ -6244,12 +6129,12 @@ const REGULATION_TEXTS = {
   `,
   kp242: `
     <div class="space-y-4">
-      <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-black/5 dark:border-white/5 pb-2">KP 242 Tahun 2017 Summary</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Official Title: <em>Staff Instruction (SI) 8900-12.01: Pendaftaran Pesawat Udara Kecil Tanpa Awak</em></p>
+      <h2 class="text-base font-bold text-slate-900 border-b-2 border-slate-900 pb-2">KP 242 Tahun 2017 Summary</h2>
+      <p class="text-xs text-slate-600 font-medium">Official Title: Staff Instruction (SI) 8900-12.01: Pendaftaran Pesawat Udara Kecil Tanpa Awak</p>
       
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. Registration Criteria</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Registration Criteria</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Applicability:</strong> Mandatory registration for all small Unmanned Aircraft (sUA) weighing <strong>between 250 grams and 25 kg</strong>. Drones under 250 grams are exempt.</li>
           <li><strong>Ownership Eligibility:</strong> Restricted to Indonesian citizens (WNI), government agencies, or Indonesian legal entities.</li>
           <li><strong>Validity:</strong> The Registration Certificate (Tanda Pendaftaran) is valid for <strong>3 years</strong>.</li>
@@ -6257,8 +6142,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">2. Identification Markings (Butir 6.3)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">2. Identification Markings (Butir 6.3)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Marking Placement:</strong> The registration number must be clearly displayed in a visible location on the drone.</li>
           <li><strong>Lettering Size Requirements:</strong>
             <ul class="list-disc list-inside pl-4 space-y-0.5">
@@ -6273,12 +6158,12 @@ const REGULATION_TEXTS = {
   `,
   pr09: `
     <div class="space-y-4">
-      <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-black/5 dark:border-white/5 pb-2">PR 09 Tahun 2022 Summary</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Official Title: <em>Petunjuk Teknis Persetujuan Pengoperasian Pesawat Udara Tanpa Awak di Ruang Udara yang Dilayani Indonesia dengan Sistem Berbasis Teknologi Informasi (SIDOPI GO)</em></p>
+      <h2 class="text-base font-bold text-slate-900 border-b-2 border-slate-900 pb-2">PR 09 Tahun 2022 Summary</h2>
+      <p class="text-xs text-slate-600 font-medium">Official Title: Petunjuk Teknis Persetujuan Pengoperasian Pesawat Udara Tanpa Awak di Ruang Udara yang Dilayani Indonesia dengan Sistem Berbasis Teknologi Informasi (SIDOPI GO)</p>
       
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. Digital Submission Guidelines (SIDOPI GO Portal)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">1. Digital Submission Guidelines (SIDOPI GO Portal)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Mandatory Lead Time:</strong> Flight permit applications must be submitted digitally at least <strong>14 working days</strong> prior to flight date.</li>
           <li><strong>Approval Issuance:</strong> DGCA operating approval is issued within <strong>5 working days</strong> after AirNav airspace assessment completion and DGCA validation.</li>
           <li><strong>Document Format:</strong> All supporting documents must be uploaded independently as scanned PDF files.</li>
@@ -6286,8 +6171,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">2. Required Supporting Attachments (10 Mandatory Items)</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">2. Required Supporting Attachments (10 Mandatory Items)</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Official Application Letter (Lampiran A) & Form (Lampiran B):</strong> Complete operator identity, dates, time, purpose, and drone specs.</li>
           <li><strong>Flight Plan & Coordinates (Lampiran C):</strong> Map, <code>.kml</code>/<code>.geojson</code> files, takeoff/landing points, and operational area polygon.</li>
           <li><strong>Certificates & Permits:</strong> Remote Pilot Certificate, Drone Registration Certificate, and Third-Party Liability Insurance.</li>
@@ -6296,8 +6181,8 @@ const REGULATION_TEXTS = {
       </div>
 
       <div class="space-y-3">
-        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400">3. Revisions, Modifications & Cancellations</h3>
-        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-gray-600 dark:text-gray-300">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700">3. Revisions, Modifications & Cancellations</h3>
+        <ul class="list-disc list-inside pl-2 space-y-1 font-medium text-slate-700">
           <li><strong>Document Re-upload Window:</strong> If revisions are requested via SIDOPI GO, applicants have a maximum of <strong>7 days</strong> to re-upload documents before the application is automatically rejected.</li>
           <li><strong>Flight Schedule Changes:</strong> Date/time adjustments must be submitted via Lampiran E at least <strong>7 days</strong> prior to the new flight date.</li>
           <li><strong>Area/Altitude Modifications:</strong> Changing flight coordinates or ceiling automatically cancels the application; a fresh application must be submitted.</li>
@@ -6338,9 +6223,15 @@ window.switchRegulationTab = function (tabId) {
     const btn = document.getElementById(`reg-tab-${t}`);
     if (btn) {
       if (t === tabId) {
-        btn.className = "text-left text-xs font-bold px-3 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 transition-all border border-indigo-100/50 dark:border-indigo-500/20 flex flex-col w-full";
+        btn.className = "text-left text-xs font-bold px-3 py-2.5 bg-slate-900 text-white border-2 border-slate-900 transition-colors flex flex-col w-full";
       } else {
-        btn.className = "text-left text-xs font-bold px-3 py-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5 transition-all border border-transparent flex flex-col w-full";
+        btn.className = "text-left text-xs font-bold px-3 py-2.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-2 border-transparent transition-colors flex flex-col w-full";
+      }
+      const sub = btn.querySelectorAll('span')[1];
+      if (sub) {
+        sub.className = t === tabId
+          ? "text-[9px] text-slate-300 font-semibold mt-0.5"
+          : "text-[9px] text-slate-500 font-semibold mt-0.5";
       }
     }
   });
@@ -6381,13 +6272,13 @@ window.switchAuthorTab = function (tabId) {
   const panelOkc = document.getElementById('author-panel-okc');
 
   if (tabId === 'dev') {
-    if (btnDev) btnDev.className = "py-2.5 text-xs font-bold text-[#4a5d3e] border-b-2 border-[#4a5d3e] transition-all focus:outline-none";
-    if (btnOkc) btnOkc.className = "py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 transition-all focus:outline-none";
+    if (btnDev) btnDev.className = "py-2.5 text-xs font-bold text-slate-900 border-b-2 border-slate-900 transition-colors focus:outline-none";
+    if (btnOkc) btnOkc.className = "py-2.5 text-xs font-bold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-colors focus:outline-none";
     if (panelDev) panelDev.classList.remove('hidden');
     if (panelOkc) panelOkc.classList.add('hidden');
   } else if (tabId === 'okc') {
-    if (btnDev) btnDev.className = "py-2.5 text-xs font-bold text-gray-500 hover:text-gray-800 transition-all focus:outline-none";
-    if (btnOkc) btnOkc.className = "py-2.5 text-xs font-bold text-[#007AC1] border-b-2 border-[#007AC1] transition-all focus:outline-none";
+    if (btnDev) btnDev.className = "py-2.5 text-xs font-bold text-slate-500 hover:text-slate-900 border-b-2 border-transparent transition-colors focus:outline-none";
+    if (btnOkc) btnOkc.className = "py-2.5 text-xs font-bold text-blue-700 border-b-2 border-blue-700 transition-colors focus:outline-none";
     if (panelDev) panelDev.classList.add('hidden');
     if (panelOkc) panelOkc.classList.remove('hidden');
 
@@ -6404,7 +6295,7 @@ window.switchAuthorTab = function (tabId) {
         </svg>
         <span>Show Full Roster & Front Office</span>
       `;
-      btnToggle.className = "w-full mt-3 px-4 py-2.5 rounded-xl bg-[#007AC1] hover:bg-[#2c3b26] text-white font-bold transition-all shadow-md shadow-[#007AC1]/10 flex items-center justify-center gap-2 focus:outline-none";
+      btnToggle.className = "w-full mt-3 px-4 py-2.5 bg-slate-900 hover:bg-blue-700 text-white font-bold transition-colors flex items-center justify-center gap-2 focus:outline-none border-2 border-slate-900";
     }
   }
 };
@@ -6506,7 +6397,7 @@ window.setAdsbProvider = function (provider) {
   currentAdsbProvider = provider;
   try {
     localStorage.setItem('puta_adsb_provider', provider);
-  } catch (e) {}
+  } catch (e) { }
 
   updateAdsbProviderUi();
   fetchAdsbData(true);
@@ -6698,7 +6589,7 @@ async function fetchAdsbData(isManual = false) {
     checkAdsbKkopConflicts(adsbFlightData);
 
     if (isManual) {
-      showToast(`Refreshed via ${providerName} — ${adsbFlightData.length} aircraft tracked in Sumatra airspace`, 'success');
+      showToast(`Refreshed via ${providerName}: ${adsbFlightData.length} aircraft tracked in Sumatra airspace`, 'success');
     }
 
   } catch (err) {
@@ -7146,7 +7037,7 @@ let ulgCurrentMapLayer = 'osm';
 let ulgRouteColor = '#ffff00';
 let ulgRouteWeight = 2.8;
 let flightInspectorMode = 'auto'; // 'auto' | 'px4' | 'dji'
-let djiApiKey = '07dadcba863fab453c6b46999a38eea';
+let djiApiKey = '';
 
 // Flight Replay & Virtual Stick State
 let replayAnimationId = null;
@@ -7162,9 +7053,9 @@ function setFlightInspectorMode(mode) {
     const btn = document.getElementById(`flight-tab-${t}`);
     if (btn) {
       if (t === mode) {
-        btn.className = "px-3 py-1 rounded-xl bg-white text-gray-800 shadow-xs transition-all font-bold";
+        btn.className = "px-3 py-1 bg-slate-900 text-white font-bold transition-colors";
       } else {
-        btn.className = "px-3 py-1 rounded-xl text-gray-500 hover:text-gray-800 transition-all font-bold";
+        btn.className = "px-3 py-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200 font-bold transition-colors";
       }
     }
   });
@@ -7174,20 +7065,20 @@ function setFlightInspectorMode(mode) {
   const fileInput = document.getElementById('ulg-file-input');
 
   if (mode === 'dji') {
-    if (dropTitle) dropTitle.innerHTML = 'Drop DJI flight log (<span class="text-blue-600 font-mono">DJIFlightRecord*.txt</span>) here';
-    if (dropDesc) dropDesc.textContent = 'Supports AES-encrypted v13+ & plaintext v1-v12 logs with offline keychain caching';
+    if (dropTitle) dropTitle.innerHTML = 'Drop DJI flight log (<code>DJIFlightRecord*.txt</code>) here';
+    if (dropDesc) dropDesc.textContent = 'AES-encrypted v13+ and plaintext v1-v12 logs with offline keychain cache';
     if (fileInput) fileInput.accept = '.txt,.dat';
     const keyPanel = document.getElementById('dji-api-key-panel');
     if (keyPanel) keyPanel.classList.remove('hidden');
   } else if (mode === 'px4') {
-    if (dropTitle) dropTitle.innerHTML = 'Drop PX4 / Wingtra flight log (<span class="text-rose-600 font-mono">.ulg</span>) here';
-    if (dropDesc) dropDesc.textContent = 'Synchronizes AGL, AMSL, Airspeed, Battery, Orientation & EKF telemetry topics';
+    if (dropTitle) dropTitle.innerHTML = 'Drop PX4 / Wingtra flight log (<code>.ulg</code>) here';
+    if (dropDesc) dropDesc.textContent = 'AGL, AMSL, airspeed, battery, orientation, and EKF telemetry topics';
     if (fileInput) fileInput.accept = '.ulg';
     const keyPanel = document.getElementById('dji-api-key-panel');
     if (keyPanel) keyPanel.classList.add('hidden');
   } else {
-    if (dropTitle) dropTitle.innerHTML = 'Drop flight log (<span class="text-rose-600 font-mono">.ulg</span> or <span class="text-blue-600 font-mono">DJIFlightRecord*.txt</span>) here';
-    if (dropDesc) dropDesc.textContent = 'Smart auto-detects autopilot · Syncs AGL, AMSL, Velocity & Battery · KKOP & 400ft Safety Audit';
+    if (dropTitle) dropTitle.innerHTML = 'Drop flight log (<code>.ulg</code> or <code>DJIFlightRecord*.txt</code>) here';
+    if (dropDesc) dropDesc.textContent = 'Detects autopilot automatically. Parses AGL, AMSL, velocity, battery, and 400 ft ceiling audit.';
     if (fileInput) fileInput.accept = '.ulg,.txt,.dat';
     const keyPanel = document.getElementById('dji-api-key-panel');
     if (keyPanel) keyPanel.classList.add('hidden');
@@ -7270,9 +7161,11 @@ function ulgResetState() {
   // Reset badges
   const badge = document.getElementById('flight-inspector-badge');
   if (badge) {
-    badge.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 uppercase tracking-wider';
-    badge.textContent = 'Universal Core';
+    badge.className = 'wf-badge-notam';
+    badge.textContent = 'Auto-Detect';
   }
+  const iconWrap = document.getElementById('flight-inspector-icon-wrap');
+  if (iconWrap) iconWrap.className = 'w-10 h-10 bg-slate-900 flex items-center justify-center text-white transition-colors';
 }
 
 function setupUlgModalListeners() {
@@ -7316,11 +7209,11 @@ function setupUlgModalListeners() {
 
   if (dropZone) {
     dropZone.onclick = triggerSelectFile;
-    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-rose-400', 'bg-rose-50/40'); });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-rose-400', 'bg-rose-50/40'));
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-blue-600', 'bg-slate-100'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-blue-600', 'bg-slate-100'));
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
-      dropZone.classList.remove('border-rose-400', 'bg-rose-50/40');
+      dropZone.classList.remove('border-blue-600', 'bg-slate-100');
       if (e.dataTransfer.files[0]) ulgSetFile(e.dataTransfer.files[0]);
     });
   }
@@ -7347,7 +7240,7 @@ function ulgShowError(msg) {
   const el = document.getElementById('ulg-error-alert');
   const txt = document.getElementById('ulg-error-text');
   if (txt) txt.textContent = msg;
-  else if (el) el.textContent = '⚠ ' + msg;
+  else if (el) el.textContent = '' + msg;
   if (el) el.classList.remove('hidden');
 }
 
@@ -7386,7 +7279,7 @@ async function ulgSetFileFromPath(filePath, fileName, fileSize) {
   const lowerName = (fileName || '').toLowerCase();
   const isDji = lowerName.endsWith('.txt') || lowerName.endsWith('.dat') || lowerName.startsWith('djiflightrecord');
   if (fileSizeEl) {
-    fileSizeEl.textContent = isDji ? `${mb} MB · DJI FlightRecord` : `${mb} MB · PX4 Binary Log`;
+    fileSizeEl.textContent = isDji ? `${mb} MB / DJI FlightRecord` : `${mb} MB / PX4 Binary Log`;
   }
 
   const results = document.getElementById('ulg-results');
@@ -7397,7 +7290,7 @@ async function ulgSetFileFromPath(filePath, fileName, fileSize) {
   if (loader) loader.classList.remove('hidden');
 
   try {
-    const key = djiApiKey || '07dadcba863fab453c6b46999a38eea';
+    const key = djiApiKey || '';
     let result = null;
 
     if (window.api && window.api.parseFlightLog) {
@@ -7410,7 +7303,7 @@ async function ulgSetFileFromPath(filePath, fileName, fileSize) {
     if (loader) loader.classList.add('hidden');
 
     if (!result.success) {
-      ulgShowError(result.error || 'Parsing failed — no GPS telemetry topics found.');
+      ulgShowError(result.error || 'Parsing failed: no GPS telemetry topics found.');
     } else {
       ulgRenderInspector(result);
     }
@@ -7429,13 +7322,13 @@ function ulgRenderInspector(r) {
   const iconWrap = document.getElementById('flight-inspector-icon-wrap');
   if (badge) {
     if (r.drone_brand === 'DJI') {
-      badge.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200 uppercase tracking-wider';
-      badge.textContent = r.aircraft_name ? `DJI: ${r.aircraft_name}` : 'DJI Enterprise';
-      if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 shadow-sm transition-colors';
+      badge.className = 'wf-badge-notam';
+      badge.textContent = r.aircraft_name ? `DJI: ${r.aircraft_name}` : 'DJI';
+      if (iconWrap) iconWrap.className = 'w-10 h-10 bg-blue-700 flex items-center justify-center text-white transition-colors';
     } else {
-      badge.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 uppercase tracking-wider';
+      badge.className = 'wf-badge-notam';
       badge.textContent = 'PX4 / Wingtra';
-      if (iconWrap) iconWrap.className = 'w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 shadow-sm transition-colors';
+      if (iconWrap) iconWrap.className = 'w-10 h-10 bg-slate-900 flex items-center justify-center text-white transition-colors';
     }
   }
 
@@ -7443,7 +7336,7 @@ function ulgRenderInspector(r) {
   const statAgl = document.getElementById('ulg-stat-agl');
   if (statAgl) statAgl.textContent = `${r.max_agl_ft} ft`;
   const statAglSub = document.getElementById('ulg-stat-agl-sub');
-  if (statAglSub) statAglSub.textContent = `${r.max_agl_m} m AGL · Launch: ${r.takeoff_amsl_ft} ft`;
+  if (statAglSub) statAglSub.textContent = `${r.max_agl_m} m AGL (launch ${r.takeoff_amsl_ft} ft)`;
 
   const statAmsl = document.getElementById('ulg-stat-amsl');
   if (statAmsl) statAmsl.textContent = `${r.max_amsl_ft} ft`;
@@ -7453,7 +7346,7 @@ function ulgRenderInspector(r) {
   const statSpeed = document.getElementById('ulg-stat-speed');
   if (statSpeed) statSpeed.textContent = `${r.max_speed_knots} kts`;
   const statSpeedSub = document.getElementById('ulg-stat-speed-sub');
-  if (statSpeedSub) statSpeedSub.textContent = `${r.max_speed_kmh} km/h · ${r.max_speed_ms} m/s`;
+  if (statSpeedSub) statSpeedSub.textContent = `${r.max_speed_kmh} km/h (${r.max_speed_ms} m/s)`;
 
   const statDuration = document.getElementById('ulg-stat-duration');
   const dur = r.duration_sec || 0;
@@ -7474,31 +7367,31 @@ function ulgRenderInspector(r) {
   const badgeSpeed = document.getElementById('ulg-badge-speed');
 
   if (comp.ceiling_breach) {
-    if (compCard) compCard.className = 'rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm bg-rose-50/60 border-rose-200';
-    if (compIcon) compIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
-    if (compTitle) compTitle.textContent = 'Ceiling Breach Detected ⚠️';
+    if (compCard) compCard.className = 'p-4 border-2 border-red-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white';
+    if (compIcon) compIcon.className = 'w-9 h-9 bg-red-700 text-white flex items-center justify-center shrink-0';
+    if (compTitle) compTitle.textContent = 'Ceiling Breach Detected';
     if (compDesc) compDesc.textContent = `Flight reached ${comp.max_agl_ft} ft AGL, exceeding the mandatory 400 ft (120 m) ceiling for drone operations.`;
     if (badgeCeiling) {
-      badgeCeiling.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200';
+      badgeCeiling.className = 'px-2.5 py-1 text-[10px] font-bold bg-red-700 text-white';
       badgeCeiling.textContent = `Ceiling Breached (${comp.max_agl_ft} ft > 400 ft)`;
     }
   } else {
-    if (compCard) compCard.className = 'rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm bg-emerald-50/50 border-emerald-200';
-    if (compIcon) compIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
-    if (compTitle) compTitle.textContent = 'Airspace Safety Audit Passed ✅';
+    if (compCard) compCard.className = 'p-4 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-50';
+    if (compIcon) compIcon.className = 'w-9 h-9 bg-slate-900 text-white flex items-center justify-center shrink-0';
+    if (compTitle) compTitle.textContent = 'Airspace Safety Audit Passed';
     if (compDesc) compDesc.textContent = `Flight remained strictly within the 400 ft AGL ceiling (max: ${comp.max_agl_ft} ft AGL) and speed caps.`;
     if (badgeCeiling) {
-      badgeCeiling.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold bg-emerald-100 text-emerald-700';
+      badgeCeiling.className = 'px-2.5 py-1 text-[10px] font-bold bg-slate-900 text-white';
       badgeCeiling.textContent = `Ceiling OK (Max ${comp.max_agl_ft} ft AGL)`;
     }
   }
 
   if (badgeSpeed) {
     if (comp.speed_breach) {
-      badgeSpeed.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200';
+      badgeSpeed.className = 'px-2.5 py-1 text-[10px] font-bold bg-amber-400 text-slate-900 border border-slate-900';
       badgeSpeed.textContent = `Speed Warning (${comp.max_speed_knots} kts > 87 kts)`;
     } else {
-      badgeSpeed.className = 'px-2.5 py-1 rounded-xl text-[10px] font-bold bg-emerald-100 text-emerald-700';
+      badgeSpeed.className = 'px-2.5 py-1 text-[10px] font-bold bg-white text-slate-900 border border-slate-900';
       badgeSpeed.textContent = `Speed OK (${comp.max_speed_knots} kts)`;
     }
   }
@@ -7515,9 +7408,9 @@ function switchUlgStudioTab(tab) {
     const btn = document.getElementById(`ulg-tab-${t}`);
     if (btn) {
       if (t === tab) {
-        btn.className = 'px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-100 transition-all font-bold';
+        btn.className = 'px-3.5 py-1.5 bg-slate-900 text-white border-2 border-slate-900 transition-colors font-bold';
       } else {
-        btn.className = 'px-3.5 py-1.5 rounded-xl text-gray-500 hover:bg-black/5 transition-all font-bold';
+        btn.className = 'px-3.5 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-2 border-transparent transition-colors font-bold';
       }
     }
   });
@@ -7618,8 +7511,8 @@ function renderUlgChart() {
       {
         label: 'Altitude AGL (ft)',
         data: pts.map(p => p.agl_ft),
-        borderColor: '#10b981', // Emerald
-        backgroundColor: 'rgba(16, 185, 129, 0.05)',
+        borderColor: '#2554d9', // Wayfind cobalt
+        backgroundColor: 'rgba(37, 84, 217, 0.08)',
         borderWidth: 2,
         tension: 0.2,
         yAxisID: 'yAlt',
@@ -7628,7 +7521,7 @@ function renderUlgChart() {
       {
         label: 'Altitude AMSL (ft)',
         data: pts.map(p => p.amsl_ft),
-        borderColor: '#0284c7', // Sky blue
+        borderColor: '#0f172a', // Wayfind ink
         borderDash: [4, 4],
         borderWidth: 1.5,
         tension: 0.2,
@@ -7638,7 +7531,7 @@ function renderUlgChart() {
       {
         label: 'Ground Speed (knots)',
         data: pts.map(p => p.speed_knots),
-        borderColor: '#f97316', // Orange
+        borderColor: '#eab308', // Orange
         borderWidth: 2,
         tension: 0.2,
         yAxisID: 'ySpeed',
@@ -7723,7 +7616,7 @@ function renderUlgChart() {
       {
         label: 'Ground Velocity (knots)',
         data: pts.map(p => p.speed_knots),
-        borderColor: '#f97316',
+        borderColor: '#eab308',
         borderWidth: 2,
         tension: 0.2,
         pointRadius: 0
@@ -7752,7 +7645,7 @@ function renderUlgChart() {
       {
         label: 'Battery Remaining (%)',
         data: pts.map(p => p.battery_pct),
-        borderColor: '#8b5cf6',
+        borderColor: '#0f172a',
         borderWidth: 2.5,
         tension: 0.2,
         pointRadius: 0,
@@ -7949,8 +7842,7 @@ function renderUlgLeafletMap() {
     className: 'custom-drone-replay-marker',
     html: `
       <div class="relative flex items-center justify-center w-8 h-8">
-        <div class="absolute w-8 h-8 rounded-full bg-rose-500/30 animate-ping"></div>
-        <div class="w-6 h-6 rounded-full bg-rose-600 border-2 border-white shadow-xl flex items-center justify-center text-white text-[10px]">
+        <div class="w-6 h-6 rounded-full bg-blue-700 border-2 border-white shadow-md flex items-center justify-center text-white text-[10px]">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
           </svg>
@@ -8262,7 +8154,7 @@ async function ulgRunExportFiles() {
 
   try {
     const outputDir = ulgCurrentFilePath.replace(/[^\\\/]+$/, '');
-    const key = djiApiKey || '07dadcba863fab453c6b46999a38eea';
+    const key = djiApiKey || '';
     let result = null;
 
     if (window.api && window.api.parseFlightLog) {
@@ -8470,8 +8362,11 @@ async function checkAppUpdates(isManual = false) {
   const changelogBody = document.getElementById('update-changelog-body');
   const downloadLink = document.getElementById('update-download-link');
 
-  if (spinIcon) spinIcon.classList.add('animate-spin', 'text-emerald-600');
-  if (btnText) btnText.textContent = 'Checking...';
+  const updateBtn = document.getElementById('btn-check-update');
+  let updateOutcomeLabel = 'Terbaru';
+  if (updateBtn) updateBtn.setAttribute('data-progress-state', 'loading');
+  if (spinIcon) spinIcon.classList.add('animate-spin', 'text-sky-600');
+  if (btnText) btnText.textContent = 'Cek...';
 
   if (isManual) {
     openUpdateModal();
@@ -8514,6 +8409,7 @@ async function checkAppUpdates(isManual = false) {
     const isNewer = compareSemVer(latestVersion, CURRENT_APP_VERSION) > 0;
 
     if (isNewer) {
+      updateOutcomeLabel = 'Ada Update';
       // NEW UPDATE AVAILABLE
       if (badgeEl) {
         badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
@@ -8547,6 +8443,8 @@ async function checkAppUpdates(isManual = false) {
       }
     }
   } catch (err) {
+    if (updateBtn) updateBtn.setAttribute('data-progress-state', 'error');
+    updateOutcomeLabel = 'Offline';
     console.warn('Check update error:', err);
     if (msgBox) {
       msgBox.innerHTML = `<span class="text-amber-600 font-bold">Network Offline / Unable to Connect</span><br/>Could not verify latest release from GitHub. Please check your internet connection.`;
@@ -8556,8 +8454,15 @@ async function checkAppUpdates(isManual = false) {
       badgeEl.textContent = 'Offline';
     }
   } finally {
-    if (spinIcon) spinIcon.classList.remove('animate-spin', 'text-emerald-600');
-    if (btnText) btnText.textContent = 'Check Update';
+    if (spinIcon) spinIcon.classList.remove('animate-spin', 'text-sky-600');
+    if (updateBtn && updateBtn.getAttribute('data-progress-state') === 'loading') {
+      updateBtn.setAttribute('data-progress-state', 'done');
+    }
+    if (btnText) btnText.textContent = updateOutcomeLabel;
+    setTimeout(() => {
+      if (updateBtn) updateBtn.setAttribute('data-progress-state', 'idle');
+      if (btnText) btnText.textContent = 'Update';
+    }, 1800);
   }
 }
 

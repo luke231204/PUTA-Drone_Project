@@ -1,65 +1,63 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
-
+/* Legacy style.css aliases mapped to Hallmark Wayfind tokens (tokens.css) */
 :root {
   /* ---- Core Surfaces ---- */
-  --bg-app:        #f5f6f4;   /* Soft warm sage off-white */
-  --bg-sidebar:    rgba(255, 255, 255, 0.85); /* Frosted glass */
-  --bg-card:       #ffffff;   /* Pure white */
-  --bg-input:      #ffffff;
-  --bg-hover:      #dfe6dc;   /* Light sage hover */
-  --bg-selected:   #e8eee5;   /* Selection sage tint */
+  --bg-app:        var(--color-paper);
+  --bg-sidebar:    var(--color-paper-3);
+  --bg-card:       var(--color-paper-3);
+  --bg-input:      var(--color-paper-3);
+  --bg-hover:      var(--color-paper-2);
+  --bg-selected:   var(--color-paper-2);
 
   /* ---- Text Tones ---- */
-  --text-primary:   #2a2334;   /* Deep plum brand text (high contrast) */
-  --text-secondary: #464255;   /* Slate/Grey-body text */
-  --text-tertiary:  #738b68;   /* Cool sage green text */
-  --text-quaternary:#a3a3a3;   /* Light gray placeholder/disabled */
+  --text-primary:   var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-tertiary:  var(--color-muted);
+  --text-quaternary:var(--color-muted);
 
   /* ---- Borders ---- */
-  --border:        rgba(74, 93, 62, 0.12);  /* Fine sage border */
-  --border-strong: rgba(74, 93, 62, 0.22);
-  --border-focus:  #4a5d3e;                 /* Focus brand accent */
+  --border:        var(--color-rule);
+  --border-strong: var(--color-ink-rule);
+  --border-focus:  var(--color-focus);
 
   /* ---- Brand & Accent Colors ---- */
-  --blue:          #4a5d3e;   /* Primary Sage Accent */
-  --blue-light:    #e8eee5;   /* Accent selection background */
-  --blue-dark:     #2c3b26;   /* Active state/Hover accent */
-  
+  --blue:          var(--color-accent);
+  --blue-light:    var(--color-paper-2);
+  --blue-dark:     var(--color-ink);
+
   /* ---- Status Highlights ---- */
-  --green:         #22c55e;   /* Success / Completed state */
-  --green-light:   #98f7bb;
-  --orange:        #f3ab3f;   /* Warning / In-progress state */
-  --orange-light:  #fdf4e7;
-  --red:           #cb5044;   /* Danger / Not-started state */
-  --red-light:     #ffa8a7;
-  --purple:        #9f29e8;   /* Tertiary Info Accent */
-  
-  /* ---- Apple System Greys ---- */
-  --gray:          #8e8e93;
-  --gray-2:        #aeaeb2;
-  --gray-3:        #c7c7cc;
-  --gray-4:        #d1d1d6;
-  --gray-5:        #e5e5ea;
-  --gray-6:        #f2f2f7;
+  --green:         var(--color-success);
+  --green-light:   var(--color-paper-2);
+  --orange:        var(--color-accent-2);
+  --orange-light:  var(--color-paper-2);
+  --red:           var(--color-error);
+  --red-light:     var(--color-paper-2);
+  --purple:        var(--color-accent);
 
-  /* ---- Typography ---- */
-  --font-outfit:   'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* ---- Neutral Greys ---- */
+  --gray:          var(--color-muted);
+  --gray-2:        var(--color-rule);
+  --gray-3:        var(--color-rule);
+  --gray-4:        var(--color-rule);
+  --gray-5:        var(--color-paper-2);
+  --gray-6:        var(--color-paper);
 
-  /* ---- Geometry & Corners ---- */
-  --radius-xs:     6px;
-  --radius-sm:     10px;
-  --radius-md:     14px;
-  --radius-lg:     20px;
-  --radius-xl:     24px;
+  /* ---- Typography (Strict Wayfind Chivo Mono) ---- */
+  --font-outfit:   var(--font-body);
+
+  /* ---- Geometry & Corners (Square Wayfind Signage) ---- */
+  --radius-xs:     0px;
+  --radius-sm:     0px;
+  --radius-md:     0px;
+  --radius-lg:     0px;
+  --radius-xl:     0px;
   --radius-pill:   999px;
 
-  /* ---- macOS style Soft Shadows ---- */
-  --shadow-xs:     0 1px 2px rgba(0,0,0,0.02);
-  --shadow-sm:     0 2px 8px rgba(0,0,0,0.03), 0 1px 2px rgba(0,0,0,0.02);
-  --shadow-md:     0 4px 16px rgba(0,0,0,0.04), 0 2px 4px rgba(0,0,0,0.02);
-  --shadow-lg:     0 8px 32px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03);
-  --shadow-focus:  0 0 0 3px rgba(74, 93, 62, 0.25);
+  /* ---- Borders replace soft macOS shadows ---- */
+  --shadow-xs:     none;
+  --shadow-sm:     none;
+  --shadow-md:     var(--shadow-card);
+  --shadow-lg:     var(--shadow-card);
+  --shadow-focus:  0 0 0 2px var(--color-focus);
 
   /* ---- Easing & Animations ---- */
   --ease:          cubic-bezier(0.4, 0, 0.2, 1);
@@ -87,7 +85,6 @@ body {
 /* Glassmorphism light utility */
 .glass-panel {
   background: var(--panel-apple);
-  backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--border-apple);
   box-shadow: var(--shadow-apple);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -137,7 +134,6 @@ body {
   border: 1px solid var(--border-apple) !important;
   box-shadow: var(--shadow-apple) !important;
   background: rgba(255, 255, 255, 0.9) !important;
-  backdrop-filter: blur(8px) !important;
   border-radius: 8px !important;
   overflow: hidden;
 }
@@ -155,7 +151,6 @@ body {
 
 .leaflet-popup-content-wrapper {
   background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(12px) !important;
   border: 1px solid var(--border-apple) !important;
   color: var(--text-charcoal) !important;
   border-radius: 14px !important;
@@ -204,43 +199,40 @@ body {
   animation: pulse-glow 2s infinite ease-in-out;
 }
 
-/* --- Premium Dark Mode Design Overrides --- */
-
-/* Forest-green based dark theme variables */
+/* --- Wayfind Native Night Theme Overrides (uses tokens.css) --- */
 .dark {
-  --bg-app:        #0e120b;   /* Deep forest black */
-  --bg-sidebar:    rgba(25, 34, 21, 0.85); /* Frosted dark forest glass */
-  --bg-card:       #161d12;   /* Dark forest card */
-  --bg-input:      #161d12;
-  --bg-hover:      #2c3b26;   /* Dark sage hover */
-  --bg-selected:   #2c3b26;   /* Selection dark sage tint */
+  --bg-app:        var(--color-paper);
+  --bg-sidebar:    var(--color-paper-3);
+  --bg-card:       var(--color-paper-3);
+  --bg-input:      var(--color-paper);
+  --bg-hover:      var(--color-paper-2);
+  --bg-selected:   var(--color-paper-2);
 
-  --text-primary:   #e8eee5;   /* Light sage primary text (high contrast) */
-  --text-secondary: #9cb590;   /* Muted sage slate body text */
-  --text-tertiary:  #738b68;   /* Cool sage green text */
-  --text-quaternary:#52644b;
+  --text-primary:   var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-tertiary:  var(--color-muted);
+  --text-quaternary:var(--color-muted);
 
-  --border:        rgba(74, 93, 62, 0.2);
-  --border-strong: rgba(74, 93, 62, 0.4);
-  --border-focus:  #738b68;
+  --border:        var(--color-rule);
+  --border-strong: var(--color-ink-rule);
+  --border-focus:  var(--color-focus);
 
-  --blue:          #738b68;   /* Muted sage accent for dark mode */
-  --blue-light:    rgba(74, 93, 62, 0.25);
-  --blue-dark:     #e8eee5;
+  --blue:          var(--color-accent);
+  --blue-light:    var(--color-paper-2);
+  --blue-dark:     var(--color-ink);
 
   /* Legacy variables compatibility mapping */
-  --bg-light: var(--bg-app);
-  --text-charcoal: var(--text-primary);
-  --text-secondary: var(--text-secondary);
-  --panel-apple: var(--bg-sidebar);
-  --border-apple: var(--border);
-  --shadow-apple: 0 8px 30px rgba(0, 0, 0, 0.4);
-  --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.6);
+  --bg-light: var(--color-paper);
+  --text-charcoal: var(--color-ink);
+  --panel-apple: var(--color-paper-3);
+  --border-apple: var(--color-rule);
+  --shadow-apple: var(--shadow-card);
+  --shadow-hover: var(--shadow-card);
 }
 
 .dark body {
-  background-color: var(--bg-light);
-  color: var(--text-charcoal);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
 }
 
 /* Header & Sidebar panels */
@@ -251,8 +243,8 @@ body {
 .dark .bg-white\/70,
 .dark .bg-white\/80,
 .dark .bg-white\/95 {
-  background-color: var(--panel-apple) !important;
-  color: var(--text-charcoal) !important;
+  background-color: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
 }
 
 /* Borders */
@@ -263,47 +255,33 @@ body {
 .dark .border-l,
 .dark .border-black\/5,
 .dark .border-gray-200 {
-  border-color: var(--border-apple) !important;
+  border-color: var(--color-rule) !important;
 }
 
-/* Typography elements */
+/* Typography elements (never clobber explicit ink-on-light buttons/badges) */
 .dark h1,
 .dark h2,
 .dark h3,
 .dark h4,
-.dark p,
-.dark span,
-.dark select,
-.dark option,
-.dark strong,
-.dark label,
 .dark .text-gray-800,
 .dark .text-gray-900,
 .dark .text-\[\#1d1d1f\],
 .dark .text-\[\#2a2334\] {
-  color: var(--text-charcoal) !important;
+  color: var(--color-ink) !important;
 }
 
-/* Secondary descriptions */
 .dark .text-gray-500,
-.dark .text-gray-400 {
-  color: var(--text-secondary) !important;
-}
-
+.dark .text-gray-400,
 .dark .text-gray-600 {
-  color: rgba(255, 255, 255, 0.5) !important; /* Neutral gray for expired state in dark mode */
+  color: var(--color-muted) !important;
 }
 
 .dark .bg-gray-100 {
-  background-color: rgba(255, 255, 255, 0.08) !important; /* Muted background for gray badges */
+  background-color: var(--color-paper-2) !important;
 }
 
 .dark .bg-gray-200 {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-.dark .border-gray-200 {
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: var(--color-rule) !important;
 }
 
 /* Text fields and forms */
@@ -311,9 +289,9 @@ body {
 .dark select,
 .dark textarea,
 .dark select option {
-  background-color: #1a2315 !important;
-  color: #ffffff !important;
-  border-color: rgba(74, 93, 62, 0.3) !important;
+  background-color: var(--color-paper) !important;
+  color: var(--color-ink) !important;
+  border-color: var(--color-ink-rule) !important;
 }
 
 /* Inner containers and list items */
@@ -330,103 +308,131 @@ body {
 .dark .bg-violet-50\/50,
 .dark .bg-amber-50\/70,
 .dark .bg-emerald-50\/70 {
-  background-color: rgba(22, 30, 18, 0.8) !important;
-}
-
-/* Override specific text buttons or titles */
-.dark .text-\[\#1d1d1f\],
-.dark .text-\[\#2a2334\] {
-  color: var(--text-charcoal) !important;
+  background-color: var(--color-paper-2) !important;
 }
 
 .dark #active-filters-banner {
-  background-color: rgba(74, 93, 62, 0.15) !important;
-  color: #9cb590 !important;
+  background-color: var(--color-paper-2) !important;
+  color: var(--color-ink-2) !important;
 }
 
 /* Modal backgrounds */
 .dark #add-permit-modal > div,
 .dark #kml-converter-modal > div,
-.dark #telemetry-modal > div {
-  background-color: #161d12 !important;
-  border: 1px solid rgba(74, 93, 62, 0.3) !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+.dark #telemetry-modal > div,
+.dark #regulations-modal > div,
+.dark #ulg-converter-modal > div,
+.dark #author-modal > div {
+  background-color: var(--color-paper-3) !important;
+  border: 2px solid var(--color-ink) !important;
+  box-shadow: var(--shadow-card) !important;
 }
 
-.dark .bg-white\/95 {
-  background-color: #161d12 !important;
+.dark #regulations-modal .text-slate-900,
+.dark #ulg-converter-modal .text-slate-900,
+.dark #author-modal .text-slate-900,
+.dark #kml-converter-modal .text-slate-900,
+.dark #regulations-modal .text-slate-700,
+.dark #ulg-converter-modal .text-slate-700,
+.dark #author-modal .text-slate-700 {
+  color: var(--color-ink) !important;
 }
 
-.dark .bg-gray-50\/50 {
-  background-color: rgba(22, 30, 18, 0.5) !important;
+.dark #regulations-modal .text-slate-600,
+.dark #regulations-modal .text-slate-500,
+.dark #ulg-converter-modal .text-slate-600,
+.dark #ulg-converter-modal .text-slate-500,
+.dark #author-modal .text-slate-600,
+.dark #author-modal .text-slate-500,
+.dark #kml-converter-modal .text-slate-600,
+.dark #kml-converter-modal .text-slate-500 {
+  color: var(--color-muted) !important;
 }
 
-.dark .text-gray-900 {
-  color: #ffffff !important;
+.dark #regulations-modal .border-slate-900,
+.dark #ulg-converter-modal .border-slate-900,
+.dark #author-modal .border-slate-900,
+.dark #kml-converter-modal .border-slate-900 {
+  border-color: var(--color-rule) !important;
 }
 
-/* High contrast utility text overrides in Dark Mode */
+.dark #regulations-modal .text-blue-700,
+.dark #ulg-converter-modal .text-blue-700,
+.dark #author-modal .text-blue-700 {
+  color: var(--color-accent) !important;
+}
+
+.dark #regulations-modal .bg-slate-900,
+.dark #ulg-converter-modal .bg-slate-900,
+.dark #author-modal .bg-slate-900,
+.dark #kml-converter-modal .bg-slate-900 {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  border-color: var(--color-accent) !important;
+}
+
+.dark #regulations-modal .bg-slate-900 span {
+  color: var(--color-accent-ink) !important;
+}
+
+.dark #regulations-modal .bg-slate-100,
+.dark #ulg-converter-modal .bg-slate-100,
+.dark #author-modal .bg-slate-100,
+.dark #kml-converter-modal .bg-slate-100 {
+  background-color: var(--color-paper-2) !important;
+}
+
+/* High contrast Wayfind accent text overrides in Night Mode */
 .dark .text-emerald-600 {
-  color: #34d399 !important; /* Brighter emerald */
+  color: var(--color-success) !important;
 }
-.dark .text-amber-600 {
-  color: #fbbf24 !important; /* Brighter amber */
-}
-.dark .text-indigo-600 {
-  color: #818cf8 !important; /* Brighter indigo */
-}
+.dark .text-indigo-600,
+.dark .text-sky-600,
 .dark .text-violet-600 {
-  color: #a78bfa !important; /* Brighter violet */
-}
-.dark .text-\[\#b45309\] {
-  color: #fbbf24 !important; /* Brighter warning color */
-}
-.dark .text-brand-gold {
-  color: #fcd34d !important;
-}
-.dark .text-sky-600 {
-  color: #38bdf8 !important; /* Brighter sky blue */
+  color: var(--color-accent) !important;
 }
 .dark .text-rose-600 {
-  color: #fb7185 !important; /* Brighter rose */
+  color: var(--color-error) !important;
+}
+.dark .text-brand-gold {
+  color: var(--color-accent-2) !important;
 }
 
-/* High contrast background overrides for light/pastel elements in Dark Mode */
 .dark .bg-sky-50,
 .dark .bg-sky-50\/10,
 .dark .bg-sky-50\/20 {
-  background-color: rgba(14, 165, 233, 0.15) !important;
-  border-color: rgba(14, 165, 233, 0.3) !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-accent) !important;
 }
 
 .dark .bg-rose-50,
 .dark .bg-rose-50\/10,
 .dark .bg-rose-50\/20 {
-  background-color: rgba(244, 63, 94, 0.15) !important;
-  border-color: rgba(244, 63, 94, 0.3) !important;
+  background-color: color-mix(in oklab, var(--color-error) 16%, var(--color-paper-2)) !important;
+  border-color: var(--color-error) !important;
 }
 
 .dark .bg-violet-50,
 .dark .bg-violet-50\/50,
 .dark .bg-violet-50\/10 {
-  background-color: rgba(139, 92, 246, 0.15) !important;
-  border-color: rgba(139, 92, 246, 0.3) !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
 }
 
 .dark .active-permit-card {
-  background: rgba(74, 93, 62, 0.35) !important;
-  border-color: var(--border-strong) !important;
-  color: #ffffff !important; /* High contrast white text when selected */
-  border-left: 4px solid var(--blue-dark) !important;
+  background: var(--color-paper-2) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-ink) !important;
+  border-left: 4px solid var(--color-accent) !important;
 }
 
-/* Custom Scrollbar override for Dark Mode */
+/* Custom Scrollbar override for Night Mode */
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15) !important;
+  background: var(--color-rule) !important;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3) !important;
+  background: var(--color-ink-rule) !important;
 }
 
 /* Leaflet dark mode overrides for popup and zoom bar */
@@ -518,7 +524,6 @@ body {
 
 /* Floating toolbar glassmorphism style overrides for dark mode compatibility */
 .glass-panel {
-  backdrop-filter: blur(20px) saturate(160%) !important;
 }
 
 /* ============================================================ */
@@ -863,15 +868,61 @@ body {
   transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 #kobu-sidebar.collapsed {
-  width: 72px;
+  width: 68px;
 }
 #kobu-sidebar.collapsed .sidebar-hide-on-collapse {
   display: none !important;
 }
-#kobu-sidebar.collapsed .sidebar-nav-btn {
+#kobu-sidebar.collapsed > div:first-child {
   justify-content: center;
   padding-left: 0;
   padding-right: 0;
+  gap: 0;
+}
+#kobu-sidebar.collapsed #nav-logo-container,
+#kobu-sidebar.collapsed .sidebar-brand-trigger {
+  display: none !important;
+}
+#kobu-sidebar.collapsed #btn-toggle-sidebar {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0 auto;
+}
+#kobu-sidebar.collapsed nav {
+  padding-left: 0;
+  padding-right: 0;
+}
+#kobu-sidebar.collapsed .sidebar-nav-btn,
+#kobu-sidebar.collapsed [data-kobu-accordion] {
+  width: 40px !important;
+  height: 40px !important;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 2px;
+  margin-bottom: 2px;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+#kobu-sidebar.collapsed .sidebar-nav-btn > span,
+#kobu-sidebar.collapsed [data-kobu-accordion] > span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+#kobu-sidebar.collapsed > div:last-child > div {
+  justify-content: center;
+}
+#kobu-sidebar.collapsed > div:last-child > div > div:first-child {
+  gap: 0;
+  justify-content: center;
 }
 #kobu-sidebar.collapsed #sidebar-collapse-icon {
   transform: rotate(180deg);
@@ -1144,7 +1195,6 @@ body {
 #map-controls-bar,
 .map-bottom-bar {
   background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(12px) !important;
   border: 1px solid rgba(226, 232, 240, 0.95) !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
   border-radius: 12px !important;
@@ -1157,195 +1207,186 @@ body {
   background: #ffffff !important;
 }
 
-/* 7. Subtle Accessible Focus Rings & Fast Micro-Motion */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: none !important;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a !important;
-}
-
+/* 7. Accessible Wayfind Focus Rings & Crisp Micro-Motion */
 button, a, input, select {
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-
 
 /* ============================================================================
-   PURE DARK OLED OVERRIDES (html.dark) — #000000 / #0A0A0A / #141414 / #262626
+   WAYFIND NIGHT OVERRIDES (html.dark) — Uses tokens.css blue-black night ground
    ============================================================================ */
 html.dark body,
 html.dark #kobu-app-shell,
 html.dark #portal-container,
 html.dark #app-workspace-container {
-  background-color: #000000 !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper) !important;
+  color: var(--color-ink) !important;
 }
 
-/* OLED Persistent Sidebar */
+/* Night Persistent Sidebar (keeps Wayfind token contrast) */
 html.dark #kobu-sidebar {
-  background-color: #000000 !important;
-  border-right-color: #1f1f1f !important;
+  background-color: var(--color-paper-3) !important;
+  border-right-color: var(--color-ink) !important;
 }
 html.dark #kobu-sidebar .border-slate-200\/80,
 html.dark #kobu-sidebar .border-slate-200\/90 {
-  border-color: #1f1f1f !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark #kobu-sidebar .text-slate-900,
 html.dark #kobu-sidebar #user-display-email {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }
 html.dark #kobu-sidebar .text-slate-600,
 html.dark #kobu-sidebar .text-slate-500 {
-  color: #a3a3a3 !important;
+  color: var(--color-muted) !important;
 }
 html.dark #kobu-sidebar .sidebar-nav-btn:hover {
-  background-color: #141414 !important;
-  color: #ffffff !important;
+  background-color: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #kobu-sidebar .sidebar-nav-btn.bg-slate-900 {
-  background-color: #ffffff !important;
-  color: #000000 !important;
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
 }
 html.dark #kobu-sidebar .bg-slate-50\/60,
 html.dark #sidebar-module-search {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #ffffff !important;
+  background-color: var(--color-paper) !important;
+  border-color: var(--color-ink) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #sidebar-user-avatar {
-  background-color: #262626 !important;
-  color: #ffffff !important;
+  background-color: var(--color-ink) !important;
+  color: var(--color-accent-2) !important;
 }
 
-/* OLED Top Header */
+/* Night Top Header */
 html.dark #app-workspace-container > header,
 html.dark #portal-container header {
-  background-color: #000000 !important;
-  border-bottom-color: #1f1f1f !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper-3) !important;
+  border-bottom-color: var(--color-ink) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #app-workspace-container > header h1,
 html.dark #portal-container header .text-slate-900 {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }
 html.dark #app-workspace-container > header p,
 html.dark #app-workspace-container > header button {
-  color: #d4d4d4 !important;
-  border-color: #262626 !important;
+  color: var(--color-ink-2) !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark #app-workspace-container > header button:hover {
-  background-color: #141414 !important;
-  color: #ffffff !important;
+  background-color: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
 }
 
-/* OLED Permit List Sidebar & Filter Controls */
+/* Night Permit List Sidebar & Filter Controls */
 html.dark #app-workspace-container > div > aside,
 html.dark #permit-sidebar,
 html.dark #inspector-panel {
-  background-color: #000000 !important;
-  border-color: #1f1f1f !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-rule) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #search-input {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #ffffff !important;
+  background-color: var(--color-paper) !important;
+  border-color: var(--color-ink-rule) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #search-input::placeholder {
-  color: #737373 !important;
+  color: var(--color-muted) !important;
 }
 html.dark #app-workspace-container aside [class*="bg-[#e8eee5]"],
 html.dark #app-workspace-container aside [class*="bg-[#f5f6f4]"] {
-  background-color: #0a0a0a !important;
-  border: 1px solid #1f1f1f !important;
+  background-color: var(--color-paper-2) !important;
+  border: 1px solid var(--color-rule) !important;
 }
 html.dark #app-workspace-container aside button[data-year],
 html.dark #app-workspace-container aside button[data-status],
 html.dark #app-workspace-container aside .filter-btn {
-  color: #a3a3a3 !important;
+  color: var(--color-muted) !important;
 }
 html.dark #app-workspace-container aside button[data-year].bg-white,
 html.dark #app-workspace-container aside button[data-status].bg-white,
 html.dark #app-workspace-container aside .filter-btn.bg-white,
 html.dark #app-workspace-container aside button[class*="bg-"] {
-  background-color: #262626 !important;
-  color: #ffffff !important;
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
 }
 
-/* OLED Permit Cards (Override any legacy olive-green dark card rules) */
+/* Night Permit Cards */
 html.dark #permit-list > div,
 html.dark .permit-card,
 html.dark #permit-list .permit-card {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-rule) !important;
+  color: var(--color-ink) !important;
 }
 html.dark #permit-list > div:hover,
 html.dark .permit-card:hover {
-  background-color: #141414 !important;
-  border-color: #404040 !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-ink-rule) !important;
 }
 html.dark #permit-list > div h3,
 html.dark .permit-card h3 {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }
 html.dark #permit-list > div p,
 html.dark #permit-list > div span,
 html.dark .permit-card p,
 html.dark .permit-card span {
-  color: #a3a3a3 !important;
+  color: var(--color-muted) !important;
 }
 html.dark #permit-list > div [class*="border-t"] {
-  border-color: #1f1f1f !important;
+  border-color: var(--color-rule) !important;
 }
 
-/* OLED Bottom Bar & Floating Controls */
+/* Night Bottom Bar & Floating Controls */
 html.dark #map-controls-bar,
 html.dark .map-bottom-bar {
-  background: rgba(0, 0, 0, 0.9) !important;
-  border-color: #262626 !important;
+  background: var(--color-paper-3) !important;
+  border-color: var(--color-ink) !important;
 }
 html.dark #btn-add-permit,
 html.dark #btn-open-add-permit {
-  background: #ffffff !important;
-  color: #000000 !important;
+  background: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
 }
 
-/* OLED Dashboard Overview Cards */
+/* Night Dashboard Overview Cards */
 html.dark #portal-container .bg-white {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark #portal-container .text-slate-900 {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }
 html.dark #portal-container .text-slate-500,
 html.dark #portal-container .text-slate-600 {
-  color: #a3a3a3 !important;
+  color: var(--color-muted) !important;
 }
 html.dark #portal-container .bg-slate-50\/50 {
-  background-color: #121212 !important;
-  border-color: #262626 !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
 }
 
-
-/* OLED All Modals & Permit Sidebar Footer */
+/* Night All Modals & Permit Sidebar Footer */
 html.dark [id$="-modal"] > div,
 html.dark .modal-content {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-ink) !important;
+  color: var(--color-ink) !important;
 }
 html.dark [id$="-modal"] .bg-gray-50,
 html.dark [id$="-modal"] .bg-slate-50,
 html.dark [id$="-modal"] [class*="bg-[#"] {
-  background-color: #121212 !important;
-  border-color: #262626 !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark #app-workspace-container aside > div:last-child,
 html.dark #app-workspace-container aside footer {
-  background-color: #000000 !important;
-  border-top-color: #1f1f1f !important;
-  color: #737373 !important;
+  background-color: var(--color-paper-3) !important;
+  border-top-color: var(--color-rule) !important;
+  color: var(--color-muted) !important;
 }

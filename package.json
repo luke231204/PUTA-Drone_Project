@@ -4,7 +4,9 @@
   "description": "Electron-Based Drone Permission Visualizer & Airspace Dashboard",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:css": "tailwindcss -i ./tailwind-input.css -o ./assets/tailwind.css --minify",
+    "test": "node tests/smoke.js && python tests/test_smoke.py"
   },
   "keywords": [
     "drone",
@@ -14,7 +16,9 @@
   "author": "Lukman Yudand Hidayat",
   "license": "ISC",
   "devDependencies": {
-    "electron": "^42.4.1"
+    "@tailwindcss/cli": "^4.3.5",
+    "electron": "^42.4.1",
+    "tailwindcss": "^4.3.5"
   },
   "dependencies": {
     "dji-log-parser-js": "^0.5.7"

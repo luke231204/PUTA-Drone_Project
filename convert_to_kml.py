@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import html
 import json
 import math
 import traceback
@@ -294,10 +295,10 @@ def generate_kml_3d(data):
 
         placemarks_kml += f"""
       <Placemark>
-        <name>{area_name} ({limit_alt_ft} ft / {limit_alt_m} m)</name>
+        <name>{html.escape(str(area_name))} ({limit_alt_ft} ft / {limit_alt_m} m)</name>
         <description><![CDATA[
-          <h3>{operator}</h3>
-          <p><b>Permit / NOTAM:</b> {permit_id}</p>
+          <h3>{html.escape(str(operator))}</h3>
+          <p><b>Permit / NOTAM:</b> {html.escape(str(permit_id))}</p>
           <p><b>Airspace Ceiling:</b> {limit_alt_ft} FT ({data.get('upper_limit', '')})</p>
           <p><b>Lower Limit:</b> {data.get('lower_limit', 'SFC')}</p>
           <p><b>Total Boundary Vertices:</b> {len(coords)} points</p>
@@ -347,15 +348,15 @@ def generate_kml_3d(data):
     kml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>PUTA Airspace Volume - {permit_id}</name>
+    <name>PUTA Airspace Volume - {html.escape(str(permit_id))}</name>
     <description><![CDATA[
       <b>3D Segregated Airspace Corridor for Google Earth Pro</b><br/>
-      Operator: {operator}<br/>
+      Operator: {html.escape(str(operator))}<br/>
       Authority: Kantor Otoritas Bandar Udara Wilayah VI Padang / Perum LPPNPI
     ]]></description>
     {styles_kml}
     <Folder>
-      <name>{permit_id} Airspace Boundaries</name>
+      <name>{html.escape(str(permit_id))} Airspace Boundaries</name>
       {placemarks_kml}
     </Folder>
   </Document>
@@ -405,7 +406,7 @@ if __name__ == '__main__':
             "upper_limit": parsed_data.get("upper_limit", f"{parsed_data['max_altitude_ft']}FT AGL"),
             "date_start": parsed_data.get("date_start", ""),
             "date_end": parsed_data.get("date_end", ""),
-            "schedule_d": parsed_data.get("schedule_d", ""),
+            "schedule_d": parsed_data.get("daily_schedule", parsed_data.get("schedule_d", "")),
             "coords_count": total_coords,
             "areas": parsed_data.get("areas", []),
             "coordinates": all_flattened_coords,

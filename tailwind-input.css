@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "./index.html";
+@source "./kobu-enterprise.js";
+@source "./renderer.js";
+
+@theme {
+  --color-brand-gold: #eab308;
+  --color-brand-sky: #2563eb;
+  --color-brand-navy: #0f172a;
+  --font-sans: "Chivo Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --font-mono: "Chivo Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+}

@@ -291,10 +291,10 @@ ipcMain.handle('auth-sign-in', async (event, email, password) => {
       console.log(`[IPC] Profile not found in database. Reconstructing from metadata fallback...`);
       const metaRole = data.user.user_metadata ? data.user.user_metadata.role : 'regular';
 
-      // Auto-bootstrap any admin/dev email as dev, others get metadata role
-      const assignedRole = (email === 'admin@puta.com' || email === 'lukmanyudand@gmail.com' || email.includes('admin') || email.includes('dev')) ? 'dev' : metaRole;
-      profile = { id: data.user.id, email: data.user.email, role: assignedRole, approved: true };
-      console.log(`[IPC] Fallback profile generated: role=${assignedRole}, approved=true`);
+      // Only exact bootstrap allow-list gets dev role on fallback
+      const assignedRole = (email === 'admin@puta.com' || email === 'lukmanyudand@gmail.com') ? 'dev' : (metaRole === 'inspector' ? 'inspector' : 'regular');
+      profile = { id: data.user.id, email: data.user.email, role: assignedRole, approved: assignedRole !== 'inspector' };
+      console.log(`[IPC] Fallback profile generated: role=${assignedRole}, approved=${profile.approved}`);
     } else if (email === 'lukmanyudand@gmail.com') {
       profile.role = 'dev';
       profile.approved = true;
@@ -359,8 +359,8 @@ ipcMain.handle('auth-get-session', async () => {
     // Fallback only if saved session somehow has no profile yet
     console.log("[IPC] auth-get-session: generating fallback profile for saved session...");
     const metaRole = saved.user?.user_metadata ? saved.user.user_metadata.role : 'regular';
-    const assignedRole = (saved.user?.email === 'admin@puta.com' || saved.user?.email === 'lukmanyudand@gmail.com' || saved.user?.email?.includes('admin') || saved.user?.email?.includes('dev')) ? 'dev' : metaRole;
-    saved.profile = { id: saved.user?.id, email: saved.user?.email, role: assignedRole, approved: true };
+    const assignedRole = (saved.user?.email === 'admin@puta.com' || saved.user?.email === 'lukmanyudand@gmail.com') ? 'dev' : (metaRole === 'inspector' ? 'inspector' : 'regular');
+    saved.profile = { id: saved.user?.id, email: saved.user?.email, role: assignedRole, approved: assignedRole !== 'inspector' };
     activeSession = saved;
     saveSession(activeSession);
     return { success: true, session: activeSession };
@@ -428,6 +428,9 @@ ipcMain.handle('auth-get-all-profiles', async () => {
   loadEnv();
   const supabaseUrl = process.env.SUPABASE_URL;
   if (!supabaseUrl) return { success: false, error: "Supabase not configured." };
+  if (!activeSession || activeSession.profile?.role !== 'dev') {
+    return { success: false, error: "Unauthorized access." };
+  }
 
   const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/profiles?select=*`;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
@@ -452,8 +455,21 @@ ipcMain.handle('auth-update-profile', async (event, userId, updates) => {
   loadEnv();
   const supabaseUrl = process.env.SUPABASE_URL;
   if (!supabaseUrl) return { success: false, error: "Supabase not configured." };
+  if (!activeSession || activeSession.profile?.role !== 'dev') {
+    return { success: false, error: "Unauthorized access." };
+  }
+  const safeUpdates = {};
+  if (updates && ['regular', 'inspector', 'dev'].includes(updates.role)) {
+    safeUpdates.role = updates.role;
+  }
+  if (updates && typeof updates.approved === 'boolean') {
+    safeUpdates.approved = updates.approved;
+  }
+  if (Object.keys(safeUpdates).length === 0) {
+    return { success: false, error: "No valid profile fields provided." };
+  }
 
-  const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/profiles?id=eq.${userId}`;
+  const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
   try {
     const res = await fetch(url, {
@@ -464,7 +480,7 @@ ipcMain.handle('auth-update-profile', async (event, userId, updates) => {
         'Content-Type': 'application/json',
         'Prefer': 'return=representation'
       },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(safeUpdates)
     });
     if (!res.ok) {
       const data = await res.json();
@@ -499,17 +515,14 @@ ipcMain.handle('open-pdf', async (event, fileName, year) => {
   try {
     const gdriveBase = findGDriveFolder();
     if (gdriveBase) {
-      let relativePath = '';
       const parsedYear = parseInt(year);
-      if (parsedYear === 2024) {
-        relativePath = path.join('2024', fileName);
-      } else if (parsedYear === 2025) {
-        relativePath = path.join('2025', fileName);
-      } else {
-        relativePath = fileName;
-      }
+      const relativePath = parsedYear >= 2024 ? path.join(String(parsedYear), fileName) : fileName;
 
-      const fullPath = path.join(gdriveBase, relativePath);
+      let fullPath = path.join(gdriveBase, relativePath);
+      if (!fs.existsSync(fullPath) && parsedYear >= 2026) {
+        const legacyRootPath = path.join(gdriveBase, fileName);
+        if (fs.existsSync(legacyRootPath)) fullPath = legacyRootPath;
+      }
       if (fs.existsSync(fullPath)) {
         const err = await shell.openPath(fullPath);
         if (!err) {
@@ -538,6 +551,34 @@ ipcMain.handle('open-pdf', async (event, fileName, year) => {
     return { success: false, error: error.message };
   }
 });
+
+function runPythonJson(scriptPath, args = [], opts = {}) {
+  const { execFile } = require('child_process');
+  return new Promise((resolve) => {
+    execFile('python', [scriptPath, ...args], opts, (error, stdout, stderr) => {
+      if (stderr) console.error(`[Python ${path.basename(scriptPath)}] stderr:`, stderr);
+      if (error) {
+        console.error(`[Python ${path.basename(scriptPath)}] error:`, error);
+        resolve({ success: false, error: stderr || error.message });
+        return;
+      }
+      try {
+        const trimmed = stdout.trim();
+        const lastJsonLine = trimmed.split('\n').reverse().find(l => l.trim().startsWith('{'));
+        if (lastJsonLine) {
+          resolve(JSON.parse(lastJsonLine));
+          return;
+        }
+        const s = trimmed.indexOf('{');
+        const e = trimmed.lastIndexOf('}');
+        if (s === -1 || e === -1) throw new Error('No JSON object found in stdout');
+        resolve(JSON.parse(trimmed.substring(s, e + 1)));
+      } catch (err) {
+        resolve({ success: false, error: 'Parser output was not valid JSON: ' + stdout.substring(0, 500) });
+      }
+    });
+  });
+}
 
 function cleanFilenameStr(s) {
   return s.replace(/[\/*?:"<>|]/g, '_').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
@@ -614,18 +655,15 @@ ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
     const gdrive = findGDriveFolder();
     let targetPath = '';
 
+    const relDir = Number(newPermit.year) >= 2024 ? String(newPermit.year) : '';
     if (gdrive) {
-      let relDir = '';
-      if (newPermit.year === 2024) relDir = '2024';
-      else if (newPermit.year === 2025) relDir = '2025';
-      targetPath = path.join(gdrive, relDir, standardizedName);
+      const targetDir = path.join(gdrive, relDir);
+      if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+      targetPath = path.join(targetDir, standardizedName);
       fs.copyFileSync(localFilePath, targetPath);
       console.log(`Copied new PDF to local Google Drive: ${targetPath}`);
     } else {
       const fallbackDir = path.join(__dirname, '6. KOBU VI - PADANG');
-      let relDir = '';
-      if (newPermit.year === 2024) relDir = '2024';
-      else if (newPermit.year === 2025) relDir = '2025';
       const targetDir = path.join(fallbackDir, relDir);
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
@@ -635,7 +673,18 @@ ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
       console.log(`Copied new PDF to local fallback folder: ${targetPath}`);
     }
 
-    // 3. Update local permits.json cache
+    // 3. Perform real-time sync with Supabase before claiming cloud sync succeeded
+    let cloudSynced = false;
+    let syncError = null;
+    try {
+      await syncToSupabase(newPermit, localFilePath);
+      cloudSynced = !!process.env.SUPABASE_URL;
+    } catch (syncErr) {
+      syncError = syncErr.message;
+      console.warn("Supabase sync failed (saved locally only):", syncError);
+    }
+
+    // 4. Update local permits.json cache
     let permits = [];
     if (fs.existsSync(permitsPath)) {
       const rawData = fs.readFileSync(permitsPath, 'utf8');
@@ -645,10 +694,7 @@ ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
     fs.writeFileSync(permitsPath, JSON.stringify(permits, null, 2), 'utf8');
     console.log("Updated local permits.json.");
 
-    // 4. Perform real-time sync with Supabase (Database & Storage)
-    await syncToSupabase(newPermit, localFilePath);
-
-    return { success: true, fileName: standardizedName };
+    return { success: true, fileName: standardizedName, cloudSynced, syncError };
   } catch (error) {
     console.error("Failed to save new permit:", error);
     return { success: false, error: error.message };
@@ -662,10 +708,11 @@ async function syncNotamToSupabase(permit, notamFilePath) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
   if (!supabaseUrl || !serviceKey) {
     console.warn("Supabase credentials not configured, skipping NOTAM cloud sync.");
-    return;
+    return { synced: false, error: 'Supabase credentials not configured.' };
   }
 
   const sanitizedUrl = supabaseUrl.replace(/\/$/, '');
+  const errors = [];
 
   // 1. Upload NOTAM PDF to 'notam-pdfs' storage bucket
   try {
@@ -683,12 +730,15 @@ async function syncNotamToSupabase(permit, notamFilePath) {
       body: fileBuffer
     });
     if (!uploadRes.ok) {
-      console.warn("NOTAM Storage upload warning:", await uploadRes.text());
+      const msg = await uploadRes.text();
+      console.warn("NOTAM Storage upload warning:", msg);
+      errors.push(`Storage: ${msg}`);
     } else {
       console.log(`Uploaded NOTAM ${permit.notam_file} to Supabase notam-pdfs storage bucket.`);
     }
   } catch (err) {
     console.warn("Failed to upload NOTAM to Storage:", err.message);
+    errors.push(`Storage: ${err.message}`);
   }
 
   // 2. Update Database Record in 'permits' table
@@ -712,13 +762,18 @@ async function syncNotamToSupabase(permit, notamFilePath) {
       body: JSON.stringify(updateBody)
     });
     if (!patchRes.ok) {
-      console.warn("Permit NOTAM PATCH warning:", await patchRes.text());
+      const msg = await patchRes.text();
+      console.warn("Permit NOTAM PATCH warning:", msg);
+      errors.push(`DB: ${msg}`);
     } else {
       console.log(`Updated permit ${permit.permit_id} in Supabase with NOTAM metadata.`);
     }
   } catch (err) {
     console.warn("Failed to update permit in Supabase:", err.message);
+    errors.push(`DB: ${err.message}`);
   }
+
+  return errors.length ? { synced: false, error: errors.join(' | ') } : { synced: true };
 }
 
 // IPC Handler to attach a NOTAM PDF to an existing permit
@@ -735,29 +790,9 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
     }
 
     // 1. Parse NOTAM to extract real coordinates, NOTAM ID & altitude ceiling
-    const { execFile } = require('child_process');
     const pythonScript = path.join(__dirname, 'convert_to_kml.py');
-    const parsedData = await new Promise((resolve) => {
-      execFile('python', [pythonScript, localFilePath], (error, stdout, stderr) => {
-        if (error) {
-          console.warn("Could not parse NOTAM geometry:", stderr || error.message);
-          resolve(null);
-          return;
-        }
-        try {
-          const trimmed = stdout.trim();
-          const s = trimmed.indexOf('{');
-          const e = trimmed.lastIndexOf('}');
-          if (s !== -1 && e !== -1) {
-            resolve(JSON.parse(trimmed.substring(s, e + 1)));
-          } else {
-            resolve(null);
-          }
-        } catch (err) {
-          resolve(null);
-        }
-      });
-    });
+    const parsedRaw = await runPythonJson(pythonScript, [localFilePath]);
+    const parsedData = parsedRaw && parsedRaw.success ? parsedRaw : null;
 
     // 2. Standardized File Naming: e.g. "B0598_26 NOTAMN - PT Timah Tbk - 0015.pdf"
     const permit = permits[permitIndex];
@@ -814,7 +849,7 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
     const notamEndDate = parsedData?.date_end || permit.date_end || '';
     
     // Determine status based on current date
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toLocaleDateString('en-CA');
     const isPast = notamEndDate && notamEndDate < todayStr;
     const notamStatus = isPast ? 'EXPIRED' : 'ACTIVE';
 
@@ -845,14 +880,16 @@ ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
     fs.writeFileSync(permitsPath, JSON.stringify(permits, null, 2), 'utf8');
 
     // 4. Automatic Cloud Sync to Supabase (Database & notam-pdfs Storage Bucket)
-    await syncNotamToSupabase(permit, destPath);
+    const syncResult = await syncNotamToSupabase(permit, destPath);
 
     return {
       success: true,
       notam_file: permit.notam_file,
       notam_reference: permit.notam_reference,
       coordinates_count: permit.coordinates ? permit.coordinates.length : 0,
-      max_altitude_ft: permit.max_altitude_ft
+      max_altitude_ft: permit.max_altitude_ft,
+      cloudSynced: syncResult.synced,
+      syncError: syncResult.error || null
     };
   } catch (error) {
     console.error("Failed to attach NOTAM:", error);
@@ -936,29 +973,8 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
     const permits = JSON.parse(fs.readFileSync(permitsPath, 'utf8'));
 
     // 1. Parse NOTAM PDF using convert_to_kml.py
-    const { execFile } = require('child_process');
     const pythonScript = path.join(__dirname, 'convert_to_kml.py');
-    const parsedData = await new Promise((resolve) => {
-      execFile('python', [pythonScript, localFilePath], (error, stdout, stderr) => {
-        if (error) {
-          console.warn("Could not parse NOTAM geometry:", stderr || error.message);
-          resolve(null);
-          return;
-        }
-        try {
-          const trimmed = stdout.trim();
-          const s = trimmed.indexOf('{');
-          const e = trimmed.lastIndexOf('}');
-          if (s !== -1 && e !== -1) {
-            resolve(JSON.parse(trimmed.substring(s, e + 1)));
-          } else {
-            resolve(null);
-          }
-        } catch (err) {
-          resolve(null);
-        }
-      });
-    });
+    const parsedData = await runPythonJson(pythonScript, [localFilePath]);
 
     if (!parsedData || !parsedData.success) {
       throw new Error("Unable to parse NOTAM document. Please ensure it is a valid AirNav NOTAM PDF.");
@@ -1132,7 +1148,8 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
     }
 
     const updatedPermits = [];
-    const todayStr = new Date().toISOString().split('T')[0];
+    const syncPromises = [];
+    const todayStr = new Date().toLocaleDateString('en-CA');
     const isPast = notamEndDate && notamEndDate < todayStr;
     const notamStatus = isPast ? 'EXPIRED' : 'ACTIVE';
 
@@ -1203,17 +1220,21 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
         vertices: permit.coordinates ? permit.coordinates.length : 0
       });
 
-      // Background cloud sync
-      syncNotamToSupabase(permit, destPath).catch(e => console.warn("Supabase sync err:", e.message));
+      // Track cloud sync status instead of swallowing errors
+      syncPromises.push(syncNotamToSupabase(permit, destPath));
     }
 
     fs.writeFileSync(permitsPath, JSON.stringify(permits, null, 2), 'utf8');
+    const syncResults = await Promise.all(syncPromises);
+    const syncErrors = syncResults.filter(r => !r.synced).map(r => r.error);
 
     return {
       success: true,
       notam_reference: notamId,
       updated_count: updatedPermits.length,
-      updated_permits: updatedPermits
+      updated_permits: updatedPermits,
+      cloudSynced: syncErrors.length === 0,
+      syncError: syncErrors.length ? syncErrors.join(' | ') : null
     };
 
   } catch (err) {
@@ -1249,76 +1270,25 @@ ipcMain.handle('open-notam', async (event, notamFile) => {
 
 // IPC Handler to convert PDF/Image to KML
 ipcMain.handle('convert-to-kml', async (event, filePath) => {
-  const { execFile } = require('child_process');
-  const pythonScript = path.join(__dirname, 'convert_to_kml.py');
-
-  return new Promise((resolve) => {
-    execFile('python', [pythonScript, filePath], (error, stdout, stderr) => {
-      if (stderr) {
-        console.error("Python stderr:", stderr);
-      }
-      if (error) {
-        console.error("Exec error:", error);
-        resolve({ success: false, error: stderr || error.message });
-        return;
-      }
-
-      try {
-        const trimmed = stdout.trim();
-        const jsonStart = trimmed.indexOf('{');
-        const jsonEnd = trimmed.lastIndexOf('}');
-        if (jsonStart === -1 || jsonEnd === -1) {
-          throw new Error("No JSON object found in stdout");
-        }
-        const cleanJson = trimmed.substring(jsonStart, jsonEnd + 1);
-        const result = JSON.parse(cleanJson);
-        resolve(result);
-      } catch (err) {
-        console.error("Failed to parse Python stdout:", stdout, err);
-        resolve({ success: false, error: "Parser output was not valid JSON: " + stdout });
-      }
-    });
-  });
+  return runPythonJson(path.join(__dirname, 'convert_to_kml.py'), [filePath]);
 });
 
 // IPC Handler to convert ULG (PX4 drone log) to CSV/KML/GPX
-ipcMain.handle('convert-ulg', async (event, filePath, outputDir, formats) => {
-  const { execFile } = require('child_process');
-  const pythonScript = path.join(__dirname, 'ulg_converter.py');
-  const args = [pythonScript, filePath];
-  if (outputDir) args.push(outputDir);
-  if (formats && formats.length) args.push(formats.join(','));
-
-  return new Promise((resolve) => {
-    execFile('python', args, { timeout: 120000 }, (error, stdout, stderr) => {
-      if (stderr) console.error('ULG converter stderr:', stderr);
-      if (error) {
-        console.error('ULG converter error:', error);
-        resolve({ success: false, error: stderr || error.message });
-        return;
-      }
-      try {
-        // Find last JSON line (in case there's progress output)
-        const lines = stdout.trim().split('\n');
-        const lastJson = lines.reverse().find(l => l.trim().startsWith('{'));
-        const result = JSON.parse(lastJson || stdout.trim());
-        resolve(result);
-      } catch (err) {
-        resolve({ success: false, error: 'Could not parse converter output: ' + stdout.substring(0, 500) });
-      }
-    });
-  });
+ipcMain.handle('convert-ulg', async (event, filePath, outputDir, formats, ceilingFt) => {
+  const args = [filePath, outputDir || '', formats && formats.length ? formats.join(',') : '', String(Number(ceilingFt) > 0 ? Number(ceilingFt) : 400)];
+  return runPythonJson(path.join(__dirname, 'ulg_converter.py'), args, { timeout: 120000 });
 });
 
 const { parseDjiLog } = require('./dji_parser');
 
 // IPC Handler to convert & parse DJI Flight Logs (.txt)
-ipcMain.handle('convert-dji', async (event, filePath, apiKey, outputDir, formats) => {
-  return await parseDjiLog(filePath, apiKey, outputDir, formats);
+ipcMain.handle('convert-dji', async (event, filePath, apiKey, outputDir, formats, ceilingFt) => {
+  loadEnv();
+  return await parseDjiLog(filePath, apiKey || process.env.DJI_API_KEY || '', outputDir, formats, ceilingFt);
 });
 
 // Universal Smart Autodetect Flight Log Parser (ULog or DJI)
-ipcMain.handle('parse-flight-log', async (event, filePath, apiKey, outputDir, formats) => {
+ipcMain.handle('parse-flight-log', async (event, filePath, apiKey, outputDir, formats, ceilingFt) => {
   try {
     if (!filePath || !fs.existsSync(filePath)) {
       return { success: false, error: 'File path not provided or does not exist.' };
@@ -1329,35 +1299,15 @@ ipcMain.handle('parse-flight-log', async (event, filePath, apiKey, outputDir, fo
 
     // Check if file is DJI (either .txt extension, or DJIFlightRecord name prefix)
     if (ext === '.txt' || baseName.startsWith('djiflightrecord')) {
-      return await parseDjiLog(filePath, apiKey, outputDir, formats);
+      loadEnv();
+      return await parseDjiLog(filePath, apiKey || process.env.DJI_API_KEY || '', outputDir, formats, ceilingFt);
     }
 
     // Default to PX4 / Wingtra ULog converter
-    const { execFile } = require('child_process');
-    const pythonScript = path.join(__dirname, 'ulg_converter.py');
-    const args = [pythonScript, filePath];
-    if (outputDir) args.push(outputDir);
-    if (formats && formats.length) args.push(formats.join(','));
-
-    return new Promise((resolve) => {
-      execFile('python', args, { timeout: 120000 }, (error, stdout, stderr) => {
-        if (stderr) console.error('ULG converter stderr:', stderr);
-        if (error) {
-          console.error('ULG converter error:', error);
-          resolve({ success: false, error: stderr || error.message });
-          return;
-        }
-        try {
-          const lines = stdout.trim().split('\n');
-          const lastJson = lines.reverse().find(l => l.trim().startsWith('{'));
-          const result = JSON.parse(lastJson || stdout.trim());
-          result.drone_brand = 'PX4 / Wingtra';
-          resolve(result);
-        } catch (err) {
-          resolve({ success: false, error: 'Could not parse converter output: ' + stdout.substring(0, 500) });
-        }
-      });
-    });
+    const args = [filePath, outputDir || '', formats && formats.length ? formats.join(',') : '', String(Number(ceilingFt) > 0 ? Number(ceilingFt) : 400)];
+    const result = await runPythonJson(path.join(__dirname, 'ulg_converter.py'), args, { timeout: 120000 });
+    if (result && result.success) result.drone_brand = 'PX4 / Wingtra';
+    return result;
   } catch (err) {
     return { success: false, error: err.message || String(err) };
   }

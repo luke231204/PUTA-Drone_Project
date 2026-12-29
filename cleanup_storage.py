@@ -100,10 +100,8 @@ def main():
         year = p.get('year')
         if file_name and year:
             parsed_year = int(year)
-            if parsed_year == 2024:
-                path = f"2024/{file_name}"
-            elif parsed_year == 2025:
-                path = f"2025/{file_name}"
+            if parsed_year >= 2024:
+                path = f"{parsed_year}/{file_name}"
             else:
                 path = file_name
             valid_paths.add(path)
@@ -114,12 +112,8 @@ def main():
     print("Listing files in Supabase Storage bucket 'permit-pdfs'...")
     all_remote_files = []
     
-    # List root directory
-    all_remote_files.extend(list_files_in_folder(supabase_url, supabase_key, ""))
-    # List 2024 directory
-    all_remote_files.extend(list_files_in_folder(supabase_url, supabase_key, "2024"))
-    # List 2025 directory
-    all_remote_files.extend(list_files_in_folder(supabase_url, supabase_key, "2025"))
+    for folder in ("", "2024", "2025", "2026"):
+        all_remote_files.extend(list_files_in_folder(supabase_url, supabase_key, folder))
 
     print(f"Found {len(all_remote_files)} total files in remote storage.")
 

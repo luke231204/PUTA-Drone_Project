@@ -634,7 +634,7 @@ def write_gpx(track, path, name='Flight'):
 # ==============================================================================
 # Main entry point
 # ==============================================================================
-def convert_ulg(input_path, output_dir=None, formats_out=None):
+def convert_ulg(input_path, output_dir=None, formats_out=None, ceiling_ft=400.0):
     if formats_out is None:
         formats_out = ['csv', 'kml', 'gpx']
     if output_dir is None:
@@ -716,13 +716,14 @@ def convert_ulg(input_path, output_dir=None, formats_out=None):
         })
 
     # Aviation Compliance Auditing (CASR Part 107 / PM 37)
-    breach_400ft = max_agl_ft > 400.0
+    limit_ft = float(ceiling_ft) if ceiling_ft and float(ceiling_ft) > 0 else 400.0
+    breach_ceiling = max_agl_ft > limit_ft
     speed_exceeded_87kts = max(p['speed_knots'] for p in track) > 87.0
     
     compliance = {
-        'ceiling_limit_ft': 400.0,
+        'ceiling_limit_ft': limit_ft,
         'max_agl_ft': round(max_agl_ft, 1),
-        'ceiling_breach': breach_400ft,
+        'ceiling_breach': breach_ceiling,
         'speed_limit_knots': 87.0,
         'max_speed_knots': round(max(p['speed_knots'] for p in track), 1),
         'speed_breach': speed_exceeded_87kts,
@@ -770,7 +771,8 @@ if __name__ == '__main__':
         sys.exit(1)
     result = convert_ulg(
         sys.argv[1],
-        sys.argv[2] if len(sys.argv) > 2 else None,
-        sys.argv[3].split(',') if len(sys.argv) > 3 else None
+        sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None,
+        sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else None,
+        float(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else 400.0
     )
     print(json.dumps(result, ensure_ascii=False))

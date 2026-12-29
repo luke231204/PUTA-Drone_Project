@@ -1,7 +1,603 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind (by request) · redesign: restyle
+ * nav: collapsible sidebar + topbar · signature: square 2px ink borders & amber-on-ink plates · states: light/dark, empty/loading/error · wayfind: platform (light) + night (dark)
+ * axes: light/mono/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P1 H2 E1 S2 R2 V2 · weakest: P, Chivo Mono runs wider in dense tables (mitigated via compact sizing) */
+
+/* Semantic Surface & Accent Aliases -> Wayfind tokens.css (platform light + night dark) */
+:root,
+html.dark {
+  --kobu-bg: var(--color-paper);
+  --kobu-surface: var(--color-paper-3);
+  --kobu-surface-muted: var(--color-paper-2);
+  --kobu-border: var(--color-rule);
+  --kobu-border-strong: var(--color-ink);
+  --kobu-text: var(--color-ink);
+  --kobu-text-muted: var(--color-ink-2);
+  --kobu-text-subtle: var(--color-muted);
+  --kobu-accent: var(--color-accent);
+  --kobu-accent-2: var(--color-accent-2);
+  --kobu-accent-fg: var(--color-accent-ink);
+  --kobu-focus: var(--color-focus);
+  --kobu-active: var(--color-accent);
+  --kobu-warning: var(--color-accent-2);
+  --kobu-danger: var(--color-error);
+}
+
+/* Global Wayfind Strict Chivo Mono Typography & App Scale */
+html,
+body {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+#kobu-app-shell {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+/* Keep app headings flexible inside compact dashboard panels */
+#kobu-app-shell h1,
+#kobu-app-shell h2,
+#kobu-app-shell h3 {
+  max-width: none;
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+}
+
+/* Global Keyboard Focus Ring & Pointer Affordance (R-32, R-39) */
+:where(button, a[href], summary, select, input, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--kobu-focus) !important;
+  outline-offset: 2px !important;
+}
+
+:where(button:not(:disabled), a[href], summary, select, [role="button"], [role="tab"]) {
+  cursor: pointer;
+}
+
+:where(button:disabled, input:disabled, select:disabled) {
+  cursor: not-allowed;
+}
+
+/* Respect User Motion Preferences (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ============================================================================
-   KOBU ENTERPRISE V2 — FULL APPLICATION DESIGN SYSTEM, SMOOTH SPA TRANSITIONS,
-   INLINE DOCKED MODULES, 3 DASHBOARD MODES (V3/V2/V1), AND DARK OLED SUPPORT
+   PHASE 2: WAYFIND CORE SHELL (#kobu-sidebar, #kobu-topbar, #auth-gate)
+   Square 0px edges · 2px ink borders · cobalt live · amber plates
    ============================================================================ */
+#kobu-sidebar {
+  background-color: var(--color-paper-3) !important;
+  border-right: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+}
+
+#kobu-sidebar > div:first-child {
+  border-bottom: var(--rule-bar) solid var(--color-ink) !important;
+  height: 52px;
+}
+
+#kobu-sidebar #nav-logo-container {
+  border-radius: 0 !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: none !important;
+}
+
+#kobu-sidebar .text-slate-900,
+#kobu-sidebar #user-display-email {
+  color: var(--color-ink) !important;
+}
+
+#kobu-sidebar .text-slate-700,
+#kobu-sidebar .text-slate-600,
+#kobu-sidebar .text-slate-500 {
+  color: var(--color-muted) !important;
+}
+
+#kobu-sidebar .border-slate-200\/80,
+#kobu-sidebar .border-slate-200\/90,
+#kobu-sidebar .border-slate-200 {
+  border-color: var(--color-rule) !important;
+}
+
+#kobu-sidebar .bg-slate-50,
+#kobu-sidebar .bg-slate-50\/60,
+#kobu-sidebar .bg-slate-100 {
+  background-color: var(--color-paper-2) !important;
+}
+
+/* Square inputs, kbd hints, badges, and nav rows inside sidebar */
+#kobu-sidebar input,
+#kobu-sidebar kbd,
+#kobu-sidebar .sidebar-nav-btn,
+#kobu-sidebar [data-kobu-accordion],
+#kobu-sidebar #btn-toggle-sidebar,
+#kobu-sidebar #btn-portal-logout,
+#kobu-sidebar #sidebar-user-avatar {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#kobu-sidebar input {
+  background-color: var(--color-paper) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  color: var(--color-ink) !important;
+}
+
+#kobu-sidebar input::placeholder {
+  color: var(--color-muted) !important;
+}
+
+/* Untracked sentence-case group labels (Wayfind signage rule) */
+#kobu-sidebar nav .uppercase {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--color-muted) !important;
+}
+
+#kobu-sidebar .sidebar-nav-btn:hover,
+#kobu-sidebar [data-kobu-accordion]:hover {
+  background-color: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
+}
+
+/* Active sidebar item = solid Ink Plate (forces text contrast on both light & night) */
+#kobu-sidebar .sidebar-nav-btn.bg-slate-900 {
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
+  font-weight: 800 !important;
+}
+
+#kobu-sidebar .sidebar-nav-btn.bg-slate-900 span {
+  color: var(--color-paper) !important;
+}
+
+#kobu-sidebar .sidebar-nav-btn.bg-slate-900 svg {
+  color: var(--color-accent-2) !important;
+}
+
+/* Always-dark countdown ink plate (never flips white-on-white in night mode) */
+#inspector-panel .wf-countdown-plate {
+  background: oklch(11% 0.01 262) !important;
+  color: oklch(96% 0.005 250) !important;
+  border-bottom: var(--rule-bar) solid var(--color-ink);
+}
+#inspector-panel .wf-countdown-plate #countdown-timer {
+  color: var(--color-accent-2) !important;
+}
+#inspector-panel .wf-countdown-plate .wf-countdown-meta {
+  color: oklch(80% 0.008 250) !important;
+}
+
+/* Fix GIS sidebar search icon overlapping placeholder text */
+#search-input {
+  padding-left: 36px !important;
+}
+
+/* Wayfind cobalt radial gauge (never green) */
+.radial-fill {
+  stroke: var(--color-accent) !important;
+}
+
+/* Permit cards in night mode use clean Wayfind blue-black surfaces (zero olive green) */
+html.dark #permits-list-container > div,
+html.dark #permit-list > div,
+html.dark .permit-card {
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
+  color: var(--color-ink) !important;
+}
+html.dark #permits-list-container > div.active-permit-card,
+html.dark .permit-card.active-permit-card {
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-accent) !important;
+  border-left: 4px solid var(--color-accent) !important;
+}
+html.dark #permits-list-container > div:hover {
+  background-color: oklch(23% 0.014 262) !important;
+}
+
+/* Wayfind neutral REPORT badge on Infographic nav */
+#kobu-sidebar .bg-emerald-50 {
+  background-color: var(--color-paper-2) !important;
+  color: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+}
+
+#kobu-sidebar #sidebar-user-avatar {
+  background-color: var(--color-ink) !important;
+  color: var(--color-accent-2) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+}
+
+#kobu-sidebar #sidebar-badge-total-permits {
+  border-radius: 0 !important;
+  border: 1px solid var(--color-ink) !important;
+  background-color: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
+}
+
+/* Auth Gate: Square Wayfind Ink-Bordered Card */
+#auth-gate {
+  background-color: var(--color-paper) !important;
+  color: var(--color-ink) !important;
+}
+
+#auth-gate > div {
+  border-radius: 0 !important;
+  background-color: var(--color-paper-3) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+#auth-gate input,
+#auth-gate button,
+#auth-gate img,
+#auth-gate > div > div > div {
+  border-radius: 0 !important;
+}
+
+#auth-gate input {
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  background-color: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
+}
+
+#auth-gate #auth-tabs {
+  background-color: var(--color-paper-2) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  padding: 0 !important;
+}
+
+#auth-gate #auth-tabs .kobu-gliding-pill {
+  top: 0 !important;
+  bottom: 0 !important;
+  border-radius: 0 !important;
+  background-color: var(--color-ink) !important;
+  box-shadow: none !important;
+}
+
+#auth-gate #auth-tabs button {
+  color: var(--color-ink) !important;
+}
+
+#auth-gate #auth-tabs button.bg-white {
+  color: var(--color-paper) !important;
+}
+
+#auth-gate #auth-submit-btn {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  border: var(--rule-bar) solid var(--color-accent) !important;
+  font-weight: 800 !important;
+}
+
+/* Wayfind Topbar: Crisp 2px Ink Bottom Rule, Square Controls */
+#kobu-topbar {
+  background-color: var(--color-paper-3);
+  border-bottom: var(--rule-bar) solid var(--color-ink);
+  color: var(--color-ink);
+  height: 52px;
+  min-height: 52px;
+}
+
+#kobu-breadcrumb-page {
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+#kobu-breadcrumb-section {
+  color: var(--color-muted);
+}
+
+.kobu-topbar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* Wayfind meaning: Cobalt for live, Amber fill + Ink text for pending (never amber text on paper) */
+.kobu-status-active {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.kobu-status-pending {
+  background-color: var(--color-accent-2);
+  color: oklch(16% 0.014 262);
+  padding: 2px 6px;
+  font-weight: 800;
+}
+
+.kobu-status-muted {
+  color: var(--color-muted);
+}
+
+/* Square Topbar Control Borders */
+#kobu-topbar button:not(.kobu-search-unroll-btn):not(.kobu-popover-item) {
+  border-radius: 0 !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  background-color: var(--color-paper-3);
+  color: var(--color-ink);
+  box-shadow: none !important;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1), transform 110ms ease;
+}
+
+#kobu-topbar button:not(.kobu-search-unroll-btn):not(.kobu-popover-item):hover {
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
+}
+
+#kobu-topbar button:not(.kobu-search-unroll-btn):not(.kobu-popover-item):hover svg {
+  color: var(--color-paper) !important;
+}
+
+/* 1. Search Unroll (Square Wayfind edge) */
+.kobu-search-unroll {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  width: 32px;
+  border-radius: 0;
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-paper-3);
+  overflow: hidden;
+  transition: width 160ms var(--ease-out), border-color var(--dur-micro) ease;
+}
+
+.kobu-search-unroll.is-open {
+  width: 230px;
+  border-color: var(--color-accent);
+}
+
+.kobu-search-unroll-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink);
+  background: transparent;
+  border: none;
+}
+
+.kobu-search-unroll-btn:hover {
+  color: var(--color-accent);
+}
+
+.kobu-search-unroll input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11.5px;
+  color: var(--color-ink);
+  padding-right: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.kobu-search-unroll.is-open input {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kobu-search-unroll input::placeholder {
+  color: var(--color-muted);
+}
+
+/* 2. Menu from the Button (Square Ink-Bordered Popover) */
+.kobu-menu-anchor {
+  position: relative;
+}
+
+.kobu-popover-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 224px;
+  background: var(--color-paper-3);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: 0;
+  padding: 4px;
+  box-shadow: var(--shadow-card);
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.96) translateY(-4px);
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 140ms var(--ease-out);
+  z-index: 60;
+}
+
+.kobu-popover-menu.is-open {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+
+.kobu-popover-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-align: left;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+.kobu-popover-item:hover {
+  background: var(--color-paper-2);
+}
+
+.kobu-popover-item[aria-checked="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 800;
+}
+
+.kobu-popover-item[aria-checked="true"] span:last-child {
+  color: var(--color-accent-2) !important;
+}
+
+/* 3. Toggle Squash (crisp non-bouncy detent) */
+.kobu-toggle-squash {
+  transition: transform 110ms ease, background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+.kobu-toggle-squash:active,
+.kobu-toggle-squash.is-squashed {
+  transform: scale(0.93);
+}
+
+/* 4. Button to Progress (square fill state) */
+.kobu-progress-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.kobu-progress-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  transition: width 260ms var(--ease-out);
+  pointer-events: none;
+}
+
+.kobu-progress-btn[data-progress-state="loading"]::before {
+  width: 72%;
+}
+
+.kobu-progress-btn[data-progress-state="done"]::before {
+  width: 100%;
+  background: color-mix(in oklab, var(--color-success) 22%, transparent);
+}
+
+.kobu-progress-btn[data-progress-state="error"]::before {
+  width: 100%;
+  background: color-mix(in oklab, var(--color-error) 22%, transparent);
+}
+
+.kobu-progress-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 5. Gliding Tab Indicator (sharp Wayfind block) */
+.kobu-gliding-tabs {
+  position: relative;
+}
+
+.kobu-gliding-pill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 0;
+  background: var(--color-ink);
+  transition: transform 180ms var(--ease-out), width 180ms var(--ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.kobu-gliding-tabs > button {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 6. Skeleton Handoff */
+@keyframes kobuSkeletonSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.kobu-skeleton {
+  display: block;
+  height: 12px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--color-paper-2) 25%, var(--color-rule) 50%, var(--color-paper-2) 75%);
+  background-size: 200% 100%;
+  animation: kobuSkeletonSweep 1.3s ease-in-out infinite;
+}
+
+/* 7. Hold to Delete (safety detent for destructive actions) */
+.kobu-hold-delete {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.kobu-hold-delete::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-error) 26%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 120ms ease;
+  pointer-events: none;
+}
+
+.kobu-hold-delete.is-holding::after {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1000ms) linear;
+}
+
+/* Narrow-window responsive sidebar drawer (R-03) */
+#kobu-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 35;
+}
+
+@media (max-width: 1023px) {
+  #kobu-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #kobu-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+}
 
 /* 1. Smooth Inline View Transitions (Zero Jitter) */
 @keyframes kobuViewEnter {
@@ -94,25 +690,200 @@
   color: #0f172a !important;
 }
 
+/* ============================================================================
+   PHASE 3 & 4: WAYFIND SURFACES, INK PLATES, DEPARTURE TABLES & DOCKED MODULES
+   Square 0px edges · 2px ink borders · cobalt live · amber-on-ink figures
+   ============================================================================ */
+
+/* Global Wayfind Square Signage Geometry (excludes Leaflet map tiles/markers) */
+#kobu-content-host .rounded,
+#kobu-content-host .rounded-md,
+#kobu-content-host .rounded-lg,
+#kobu-content-host .rounded-xl,
+#kobu-content-host .rounded-2xl,
+#kobu-content-host .rounded-3xl,
+#kobu-content-host .rounded-full {
+  border-radius: 0 !important;
+}
+
+/* Keep Leaflet map markers (airports, radar, pins) round */
+#kobu-content-host .leaflet-marker-pane .rounded-full,
+#kobu-content-host .leaflet-overlay-pane .rounded-full,
+#kobu-content-host .leaflet-popup-pane .rounded-full {
+  border-radius: 9999px !important;
+}
+[id$="-modal"] .rounded,
+[id$="-modal"] .rounded-md,
+[id$="-modal"] .rounded-lg,
+[id$="-modal"] .rounded-xl,
+[id$="-modal"] .rounded-2xl,
+[id$="-modal"] .rounded-3xl,
+[id$="-modal"] .rounded-full {
+  border-radius: 0 !important;
+}
+
+/* Kill frosted glass blur everywhere inside app shell & docked tools */
+#kobu-content-host [class*="backdrop-blur"],
+[id$="-modal"] [class*="backdrop-blur"],
+#map-controls-bar,
+.map-bottom-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Remove legacy soft shadows on flat content cards */
+#kobu-content-host .shadow-xs,
+#kobu-content-host .shadow-sm,
+#kobu-content-host .shadow-md,
+#kobu-content-host .shadow-lg,
+#kobu-content-host .shadow-xl,
+#kobu-content-host .shadow-2xs {
+  box-shadow: none !important;
+}
+
+/* Floating modals keep crisp Wayfind frame + single deep drop shadow */
+[id$="-modal"]:not(.kobu-inline-docked) > div {
+  border-radius: 0 !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: var(--shadow-card) !important;
+  background-color: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
+}
+
+/* Primary & Secondary Form Inputs (Wayfind 2px Ink Edge) */
+#kobu-content-host input[type="text"],
+#kobu-content-host input[type="number"],
+#kobu-content-host input[type="password"],
+#kobu-content-host input[type="search"],
+#kobu-content-host input[type="date"],
+#kobu-content-host select,
+#kobu-content-host textarea,
+[id$="-modal"] input[type="text"],
+[id$="-modal"] input[type="number"],
+[id$="-modal"] input[type="password"],
+[id$="-modal"] select,
+[id$="-modal"] textarea {
+  border-radius: 0 !important;
+  border: 1px solid var(--color-ink-rule) !important;
+  background-color: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
+}
+
+/* Untracked sentence-case labels & table headers (Wayfind typography floor) */
+#kobu-content-host .uppercase,
+[id$="-modal"] .uppercase {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* Wayfind Card Surface */
 .kobu-card {
-  background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--color-paper-3);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-ink);
 }
 
-/* Enterprise Data Table Styling — Adaptive Full-Width + Sticky Actions */
-#kobu-page-registry {
-  min-width: 0;
-}
-#kobu-page-registry > div {
-  max-width: none !important;
-  min-width: 0;
+/* Signature Wayfind KPI Ink Plates (Amber 800 figures on solid Ink) */
+#kobu-kpi-grid > button {
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  border-radius: 0 !important;
+  transition: border-color var(--dur-micro) steps(1), transform 110ms ease;
 }
 
+#kobu-kpi-grid > button:hover {
+  border-color: var(--color-accent) !important;
+}
+
+#kobu-kpi-grid > button span,
+#kobu-kpi-grid > button div {
+  color: var(--color-paper-2) !important;
+}
+
+#kobu-kpi-grid #dash-kpi-total,
+#kobu-kpi-grid #dash-kpi-pilots,
+#kobu-kpi-grid #dash-kpi-aircraft,
+#kobu-kpi-grid #dash-kpi-poly-rate {
+  color: var(--color-accent-2) !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem !important;
+  line-height: 1 !important;
+}
+
+#kobu-kpi-grid #dash-kpi-yoy-pill,
+#kobu-kpi-grid #dash-kpi-poly-badge {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  padding: 2px 6px !important;
+  font-weight: 800 !important;
+}
+
+/* V3 Hero Banner: Wayfind Airfield Documentary Photo + Full Drone Visible */
+.kobu-v3-hero {
+  background-image:
+    linear-gradient(90deg, rgba(16, 20, 32, 0.92) 0%, rgba(16, 20, 32, 0.72) 44%, rgba(16, 20, 32, 0.08) 68%, rgba(16, 20, 32, 0.0) 100%),
+    url('assets/wayfind-v3-airfield.jpg');
+  background-size: cover;
+  background-position: right 30%;
+  background-repeat: no-repeat;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  border-radius: 0 !important;
+  position: relative;
+  overflow: hidden;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+}
+
+.kobu-v3-hero button[data-kobu-go="gis"] {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  border: var(--rule-bar) solid var(--color-paper) !important;
+  font-weight: 800 !important;
+}
+
+.kobu-v3-hero button[data-kobu-go="gis"]:hover {
+  background-color: var(--color-ink) !important;
+}
+
+/* Wayfind Departure-Board Data Table (compact Chivo Mono sizing) */
 .kobu-table {
   width: 100%;
   table-layout: auto;
+  border-collapse: collapse;
+}
+
+.kobu-table th {
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-muted);
+  background: var(--color-paper-2);
+  border-bottom: var(--rule-bar) solid var(--color-ink);
+  padding: 8px 8px;
+  white-space: nowrap;
+}
+
+.kobu-table td {
+  font-size: 11px;
+  color: var(--color-ink-2);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  padding: 8px 8px;
+  vertical-align: middle;
+}
+
+.kobu-table tbody tr {
+  background: var(--color-paper-3);
+  transition: background-color var(--dur-micro) steps(1);
+}
+
+.kobu-table tbody tr:hover {
+  background: var(--color-paper-2);
 }
 
 .kobu-table th:last-child,
@@ -120,134 +891,194 @@
   position: sticky;
   right: 0;
   z-index: 2;
-  background-color: #ffffff;
-  box-shadow: -4px 0 8px rgba(15, 23, 42, 0.04);
+  background-color: var(--color-paper-3);
+  border-left: var(--rule-hair) solid var(--color-rule);
+  box-shadow: none;
 }
+
 .kobu-table th:last-child {
-  background-color: #f8fafc;
+  background-color: var(--color-paper-2);
 }
+
 .kobu-table tbody tr:hover td:last-child {
-  background-color: #f8fafc;
-}
-html.dark .kobu-table th:last-child {
-  background-color: #121212 !important;
-  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.4);
-}
-html.dark .kobu-table td:last-child {
-  background-color: #0a0a0a !important;
-  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.4);
-}
-html.dark .kobu-table tbody tr:hover td:last-child {
-  background-color: #141414 !important;
+  background-color: var(--color-paper-2);
 }
 
-.kobu-table th {
+/* Wayfind Status Plates inside tables & alert strips */
+.wf-badge-active {
+  display: inline-block;
+  padding: 2px 6px;
   font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 9px 10px;
-  white-space: nowrap;
+  font-weight: 800;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
-.kobu-table td {
-  font-size: 11.5px;
-  color: #1e293b;
-  border-bottom: 1px solid #f1f5f9;
-  padding: 9px 10px;
-  vertical-align: middle;
+.wf-badge-pending {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--color-accent-2);
+  color: oklch(16% 0.014 262);
 }
 
-.kobu-table tbody tr {
-  transition: background-color 0.12s ease;
+.wf-badge-done {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  background: var(--color-paper-2);
 }
 
-.kobu-table tbody tr:hover {
-  background-color: #f8fafc;
+.wf-badge-notam {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--color-ink);
+  color: var(--color-accent-2);
 }
 
-/* Mode Selector Radio Cards in Pengaturan */
+/* Mode Selector Cards in Pengaturan (Square 2px Ink Choice Cells) */
 .kobu-mode-card {
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 18px;
-  background: #ffffff;
+  border: var(--rule-bar) solid var(--color-rule);
+  border-radius: 0;
+  padding: 16px;
+  background: var(--color-paper-3);
   cursor: pointer;
-  transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color var(--dur-micro) steps(1), background-color var(--dur-micro) steps(1);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
 .kobu-mode-card:hover {
-  border-color: #94a3b8;
+  border-color: var(--color-ink);
 }
 
 .kobu-mode-card.active {
-  border: 2px solid #0f172a;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+  border: var(--rule-bar) solid var(--color-ink);
+  background: var(--color-paper-2);
+  box-shadow: none;
 }
 
-/* V3 Aviation Sky Hero Banner */
-.kobu-v3-hero {
-  background-image:
-    linear-gradient(105deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.78) 48%, rgba(12, 74, 110, 0.35) 100%),
-    url('Gemini_Generated_Image_hgrmb5hgrmb5hgrm.jpg');
-  background-size: cover;
-  background-position: center right;
-  background-repeat: no-repeat;
-  position: relative;
-  overflow: hidden;
+/* Inline Docked Modules (7 tools) -> Sharp 2px Ink Frame */
+.kobu-inline-docked > div {
+  border-radius: 0 !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: none !important;
+  background: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
 }
-.kobu-v3-hero::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  bottom: -60px;
-  width: 280px;
-  height: 280px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  pointer-events: none;
+
+/* GIS Workspace Side Panels & Inspector -> Square 2px Ink Rules */
+#app-workspace-container > div > aside,
+#permit-sidebar,
+#inspector-panel {
+  border-radius: 0 !important;
+  background: var(--color-paper-3) !important;
+  border-color: var(--color-ink) !important;
+}
+
+/* Inspector Flight-Strip Discipline: no nested box soup, no amber text on paper */
+#inspector-panel .wf-insp-section {
+  padding: 20px;
+  border-bottom: var(--rule-bar) solid var(--color-ink);
+}
+
+#inspector-panel .wf-insp-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#inspector-panel .wf-insp-kv {
+  padding: 8px 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+#inspector-panel .wf-insp-kv:last-child {
+  border-bottom: none;
+}
+
+#inspector-panel .wf-insp-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+  margin-bottom: 2px;
+}
+
+#inspector-panel .wf-insp-value {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink);
+  word-break: break-word;
+}
+
+#inspector-panel .text-amber-600,
+#inspector-panel .text-amber-700,
+#inspector-panel .text-amber-800 {
+  color: var(--color-ink) !important;
+  background-color: var(--color-accent-2) !important;
+  padding: 2px 6px;
+  display: inline-block;
+  font-weight: 800 !important;
+}
+
+#map-controls-bar,
+.map-bottom-bar {
+  background: var(--color-paper-3) !important;
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+/* Keep Leaflet map attribution & zoom crisp & square */
+#kobu-content-host .leaflet-bar,
+#kobu-content-host .leaflet-bar a {
+  border-radius: 0 !important;
+}
+#kobu-content-host .leaflet-bar {
+  border: var(--rule-bar) solid var(--color-ink) !important;
+  box-shadow: none !important;
+}
+
+/* Overview Mini-Map Frame */
+#kobu-overview-mini-map {
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: 0;
+}
+
+/* Wayfind Progress Bar (solid square cobalt bar) */
+#dash-compliance-bar,
+#dash-compliance-bar-wrap > div {
+  border-radius: 0 !important;
+}
+
+/* Light-mode surface alignment for inline gray/slate Tailwind remnants */
+html:not(.dark) .kobu-inline-docked .bg-gray-50,
+html:not(.dark) .kobu-inline-docked .bg-slate-50,
+html:not(.dark) [data-kobu-page] .bg-slate-50 {
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
 }
 
 /* ============================================================================
-   DARK OLED MODE (#000000 / #0A0A0A / #141414 / #262626) FOR ALL NEW & DOCKED VIEWS
+   WAYFIND NIGHT TOKEN MAPPING (html.dark uses tokens.css blue-black night ground)
    ============================================================================ */
-html.dark #kobu-topbar {
-  background-color: #000000 !important;
-  border-bottom-color: #1f1f1f !important;
-  color: #f5f5f5 !important;
-}
-html.dark #kobu-topbar .text-slate-900 {
-  color: #ffffff !important;
-}
-html.dark #kobu-topbar .text-slate-500,
-html.dark #kobu-topbar .text-slate-600 {
-  color: #a3a3a3 !important;
-}
-html.dark #kobu-topbar input {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #ffffff !important;
-}
-html.dark #kobu-topbar button {
-  border-color: #262626 !important;
-  color: #e5e5e5 !important;
-}
-html.dark #kobu-topbar button:hover {
-  background-color: #141414 !important;
-}
-
 html.dark .kobu-card,
 html.dark .kobu-inline-docked > div,
 html.dark [data-kobu-page] .bg-white {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
-  color: #f5f5f5 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-rule) !important;
+  color: var(--color-ink) !important;
 }
 
 html.dark [data-kobu-page] .bg-slate-50,
@@ -258,9 +1089,9 @@ html.dark .kobu-inline-docked .bg-gray-50\/50,
 html.dark .kobu-inline-docked .bg-gray-50\/70,
 html.dark .kobu-inline-docked .bg-slate-50,
 html.dark .kobu-inline-docked .bg-\[\#fcfdfc\] {
-  background-color: #121212 !important;
-  border-color: #262626 !important;
-  color: #e5e5e5 !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
+  color: var(--color-ink-2) !important;
 }
 
 html.dark [data-kobu-page] .text-slate-900,
@@ -271,7 +1102,7 @@ html.dark .kobu-inline-docked h4,
 html.dark .kobu-inline-docked .text-gray-800,
 html.dark .kobu-inline-docked .text-gray-900,
 html.dark .kobu-inline-docked .text-\[\#2a2334\] {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }
 
 html.dark [data-kobu-page] .text-slate-600,
@@ -279,7 +1110,7 @@ html.dark [data-kobu-page] .text-slate-500,
 html.dark .kobu-inline-docked .text-gray-600,
 html.dark .kobu-inline-docked .text-gray-500,
 html.dark .kobu-inline-docked .text-gray-400 {
-  color: #a3a3a3 !important;
+  color: var(--color-muted) !important;
 }
 
 html.dark [data-kobu-page] input,
@@ -288,42 +1119,42 @@ html.dark .kobu-inline-docked input[type="text"],
 html.dark .kobu-inline-docked input[type="number"],
 html.dark .kobu-inline-docked input[type="password"],
 html.dark .kobu-inline-docked select {
-  background-color: #121212 !important;
-  border-color: #262626 !important;
-  color: #ffffff !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-ink-rule) !important;
+  color: var(--color-ink) !important;
 }
 
 html.dark .kobu-table th {
-  background-color: #121212 !important;
-  border-bottom-color: #262626 !important;
-  color: #a3a3a3 !important;
+  background-color: var(--color-paper-2) !important;
+  border-bottom-color: var(--color-ink) !important;
+  color: var(--color-muted) !important;
 }
 html.dark .kobu-table td {
-  border-bottom-color: #1a1a1a !important;
-  color: #e5e5e5 !important;
+  border-bottom-color: var(--color-rule) !important;
+  color: var(--color-ink-2) !important;
 }
 html.dark .kobu-table tbody tr:hover {
-  background-color: #141414 !important;
+  background-color: var(--color-paper-2) !important;
 }
 
 html.dark .kobu-mode-card {
-  background-color: #0a0a0a !important;
-  border-color: #262626 !important;
+  background-color: var(--color-paper-3) !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark .kobu-mode-card:hover {
-  border-color: #525252 !important;
+  border-color: var(--color-ink-rule) !important;
 }
 html.dark .kobu-mode-card.active {
-  border-color: #ffffff !important;
-  background-color: #121212 !important;
+  border-color: var(--color-ink) !important;
+  background-color: var(--color-paper-2) !important;
 }
 
-/* Fix Inspector Panel & Map Overlays in Dark OLED */
+/* Fix Inspector Panel & Map Overlays in Wayfind Night */
 html.dark #inspector-panel .bg-white,
 html.dark #inspector-panel .bg-gray-50,
 html.dark #inspector-panel .bg-slate-50 {
-  background-color: #0f0f0f !important;
-  border-color: #262626 !important;
+  background-color: var(--color-paper-2) !important;
+  border-color: var(--color-rule) !important;
 }
 html.dark #inspector-panel h2,
 html.dark #inspector-panel h3,
@@ -331,5 +1162,5 @@ html.dark #inspector-panel h4,
 html.dark #inspector-panel .text-gray-800,
 html.dark #inspector-panel .text-gray-900,
 html.dark #inspector-panel .text-\[\#2a2334\] {
-  color: #ffffff !important;
+  color: var(--color-ink) !important;
 }

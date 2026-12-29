@@ -112,7 +112,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   // ── Undock All Inline Modals Safely ────────────────────────────────────────
@@ -281,12 +282,10 @@
     const list = getPermitsList();
     const p = list.find((item) => item.permit_id === permitId);
     if (!p) return;
-    if (typeof openPermitDocument === 'function') {
-      openPermitDocument(p);
-    } else if (window.api && window.api.openPdf && p.file_name) {
-      window.api.openPdf(p.file_name, p.year);
-    } else {
-      window.inspectPermitOnGis(permitId);
+    if (window.api && window.api.openPDF && p.file_name) {
+      window.api.openPDF(p.file_name, p.year);
+    } else if (typeof showToast === 'function') {
+      showToast('File PDF izin tidak tersedia.', 'warning');
     }
   };
 
@@ -341,10 +340,11 @@
     }
 
     if (badge) {
-      badge.textContent =
-        dashboardMode === 'v3' ? 'V3 • Aviation Sky' :
-        dashboardMode === 'v2' ? 'V2 • Mission Control' : 'V1 • Klasik';
+      badge.textContent = dashboardMode.toUpperCase();
     }
+    document.querySelectorAll('[data-popover-mode]').forEach((item) => {
+      item.setAttribute('aria-checked', String(item.getAttribute('data-popover-mode') === dashboardMode));
+    });
 
     if (overviewMiniMap) {
       setTimeout(() => overviewMiniMap.invalidateSize(), 80);
@@ -378,8 +378,9 @@
       if (Array.isArray(p.puta_registry)) {
         p.puta_registry.forEach((r) => { if (r && r.trim()) uniqueAircraft.add(r.trim().toLowerCase()); });
       }
-      if (typeof isPermitNearAirport === 'function') {
-        try { if (isPermitNearAirport(p)) kkopNearCount++; } catch (_) {}
+      if (typeof isPermitNearAirport === 'function' && typeof REGION_AIRPORTS !== 'undefined' && Array.isArray(REGION_AIRPORTS)) {
+        const radiusMeters = (Number(opSettings.kkopRadius) || 25) * 1000;
+        if (REGION_AIRPORTS.some((ap) => isPermitNearAirport(p, ap, radiusMeters))) kkopNearCount++;
       }
     });
 
@@ -408,7 +409,7 @@
     const displayName = (emailTxt && emailTxt !== '-') ? emailTxt.split('@')[0].toUpperCase() : 'INSPEKTUR OBU VI';
     setTxt('v3-officer-badge', `PETUGAS: ${displayName}${roleTxt && roleTxt !== '-' ? ' • ' + roleTxt.toUpperCase() : ''}`);
     setTxt('v2-greeting-title', `Selamat Bertugas, ${displayName}`);
-    setTxt('v1-greeting-title', `Selamat Datang, ${displayName} 👋`);
+    setTxt('v1-greeting-title', `Selamat Datang, ${displayName}`);
 
     // Summary Strip Filtered by Year
     const yrSel = document.getElementById('dash-summary-year')?.value || 'All';
@@ -447,7 +448,7 @@
 
     // 3-Column Module Summary Stats
     setTxt('dash-mod-notam-count', `${notamAll} NOTAM / ${polyAll} Poligon`);
-    setTxt('dash-mod-kkop-count', `${kkopNearCount || 12} Area Terpantau`);
+    setTxt('dash-mod-kkop-count', `${kkopNearCount} Area Terpantau`);
 
     let sortieCount = 0, gpsPoints = 0;
     if (typeof permitFlightSorties !== 'undefined' && permitFlightSorties) {
@@ -455,7 +456,7 @@
         if (Array.isArray(arr)) {
           sortieCount += arr.length;
           arr.forEach((s) => {
-            gpsPoints += (s.points?.length || s.point_count || 2935);
+            gpsPoints += (s.points?.length || s.point_count || 0);
           });
         }
       });
@@ -477,21 +478,19 @@
         alertsEl.innerHTML = attention.slice(0, 6).map((p) => {
           const dLeft = daysUntilEnd(p);
           const isUrgent = dLeft >= 0 && dLeft <= opSettings.expiryDays;
-          const badgeCls = isUrgent
-            ? 'bg-amber-100 text-amber-800 border-amber-200'
-            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+          const badgeCls = isUrgent ? 'wf-badge-pending' : 'wf-badge-active';
           const badgeTxt = dLeft < 0 ? 'PENDING' : (dLeft === 0 ? 'BERAKHIR HARI INI' : `SISA ${dLeft} HARI`);
           return `
-            <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div class="p-3 bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${badgeCls}">${badgeTxt}</span>
-                  <span class="text-[10px] font-mono text-slate-400 truncate">${escapeHtml(p.permit_id)}</span>
+                  <span class="${badgeCls}">${badgeTxt}</span>
+                  <span class="text-[10px] font-mono text-slate-500 truncate">${escapeHtml(p.permit_id)}</span>
                 </div>
                 <div class="text-xs font-bold text-slate-900 truncate mt-1">${escapeHtml(p.operator_name)}</div>
-                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(p.location)} &bull; s/d ${escapeHtml(p.date_end)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(p.location)} / s/d ${escapeHtml(p.date_end)}</div>
               </div>
-              <button onclick="window.inspectPermitOnGis('${escapeHtml(p.permit_id)}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-400 text-[11px] font-bold text-slate-800 shrink-0 cursor-pointer">
+              <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1.5 bg-white border border-slate-900 hover:bg-slate-900 hover:text-white text-[11px] font-bold text-slate-900 shrink-0 cursor-pointer">
                 Lihat
               </button>
             </div>`;
@@ -510,20 +509,20 @@
       v2Body.innerHTML = sorted.map((p) => {
         const st = statusOf(p);
         const stPill = st === 'ACTIVE'
-          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">AKTIF</span>'
+          ? '<span class="wf-badge-active">AKTIF</span>'
           : st === 'PENDING'
-          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">PENDING</span>'
-          : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">SELESAI</span>';
+          ? '<span class="wf-badge-pending">PENDING</span>'
+          : '<span class="wf-badge-done">SELESAI</span>';
         return `
           <tr>
             <td class="font-mono text-[11px] font-semibold">${escapeHtml(p.permit_id)}</td>
             <td class="font-bold text-slate-900">${escapeHtml(p.operator_name)}</td>
             <td>${escapeHtml(p.location)}</td>
-            <td class="tabular-nums text-[11px]">${escapeHtml(p.date_start)} &rarr; ${escapeHtml(p.date_end)}</td>
+            <td class="tabular-nums text-[11px]">${escapeHtml(p.date_start)} / ${escapeHtml(p.date_end)}</td>
             <td class="tabular-nums font-semibold">${escapeHtml(p.max_altitude_ft || 400)} ft</td>
             <td>${stPill}</td>
             <td class="text-right">
-              <button onclick="window.inspectPermitOnGis('${escapeHtml(p.permit_id)}')" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-700 cursor-pointer">Peta &rarr;</button>
+              <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1 bg-slate-900 text-white text-[11px] font-bold hover:bg-blue-700 cursor-pointer">Peta</button>
             </td>
           </tr>`;
       }).join('');
@@ -541,7 +540,7 @@
         attributionControl: false
       }).setView([-1.9, 102.6], 6);
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18
       }).addTo(overviewMiniMap);
 
@@ -552,8 +551,8 @@
     overviewLayerGroup.clearLayers();
 
     // Plot OBU VI Airports if available
-    if (typeof OB6_AIRPORTS !== 'undefined' && Array.isArray(OB6_AIRPORTS)) {
-      OB6_AIRPORTS.forEach((ap) => {
+    if (typeof REGION_AIRPORTS !== 'undefined' && Array.isArray(REGION_AIRPORTS)) {
+      REGION_AIRPORTS.forEach((ap) => {
         L.circleMarker([ap.lat, ap.lng], {
           radius: 5,
           color: '#1e293b',
@@ -644,8 +643,24 @@
     const tbody = document.getElementById('registry-table-body');
     if (!tbody) return;
 
+    if (all.length === 0) {
+      tbody.innerHTML = Array.from({ length: 5 }).map(() => `
+        <tr>
+          <td colspan="9" class="py-3 px-3">
+            <div class="grid grid-cols-6 gap-3 items-center">
+              <span class="kobu-skeleton col-span-1"></span>
+              <span class="kobu-skeleton col-span-2"></span>
+              <span class="kobu-skeleton col-span-1"></span>
+              <span class="kobu-skeleton col-span-1"></span>
+              <span class="kobu-skeleton col-span-1"></span>
+            </div>
+          </td>
+        </tr>`).join('');
+      return;
+    }
+
     if (pageItems.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="text-center py-10 text-slate-400">Tidak ada data perizinan yang sesuai dengan filter pencarian.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="text-center py-10 text-slate-500">Tidak ada data perizinan yang sesuai dengan filter pencarian.</td></tr>`;
       return;
     }
 
@@ -657,34 +672,34 @@
       const regs = Array.isArray(p.puta_registry) ? p.puta_registry : [];
 
       const stBadge = st === 'ACTIVE'
-        ? '<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>AKTIF</span>'
+        ? '<span class="wf-badge-active">AKTIF</span>'
         : st === 'PENDING'
-        ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">PENDING</span>'
-        : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">SELESAI</span>';
+        ? '<span class="wf-badge-pending">PENDING</span>'
+        : '<span class="wf-badge-done">SELESAI</span>';
 
       const geoBadge = hasNotam
-        ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(p.notam_reference || 'NOTAM')}</span>`
+        ? `<span class="wf-badge-notam">${escapeHtml(p.notam_reference || 'NOTAM')}</span>`
         : hasPoly
-        ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Poligon DNP</span>'
-        : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Radius Est.</span>';
+        ? '<span class="wf-badge-active">Poligon DNP</span>'
+        : '<span class="wf-badge-done">Radius Est.</span>';
 
       return `
         <tr>
-          <td class="tabular-nums text-slate-400 font-semibold">${start + idx + 1}</td>
+          <td class="tabular-nums text-slate-500 font-semibold">${start + idx + 1}</td>
           <td>
             <div class="font-mono text-[11px] font-bold text-slate-900">${escapeHtml(p.permit_id)}</div>
-            <div class="text-[10px] text-slate-400">Tahun ${escapeHtml(p.year)}</div>
+            <div class="text-[10px] text-slate-500">Tahun ${escapeHtml(p.year)}</div>
           </td>
           <td>
             <div class="font-bold text-slate-900 max-w-[210px] truncate" title="${escapeHtml(p.operator_name)}">${escapeHtml(p.operator_name)}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml(classifyProvince(p.location))}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(classifyProvince(p.location))}</div>
           </td>
           <td>
             <div class="font-medium text-slate-800 max-w-[180px] truncate" title="${escapeHtml(p.location)}">${escapeHtml(p.location)}</div>
           </td>
           <td class="tabular-nums">
             <div class="text-[11px] font-semibold">${escapeHtml(p.date_start)} s/d ${escapeHtml(p.date_end)}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml(p.time_start || '07:00')} – ${escapeHtml(p.time_end || '17:00')}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(p.time_start || '07:00')} – ${escapeHtml(p.time_end || '17:00')}</div>
           </td>
           <td>
             <div class="font-bold tabular-nums ${(Number(p.max_altitude_ft) || 400) > 400 ? 'text-blue-600' : 'text-slate-800'}">${escapeHtml(p.max_altitude_ft || 400)} ft</div>
@@ -692,12 +707,12 @@
           </td>
           <td>
             <div class="text-[11px] font-semibold text-slate-800">${pilots.length} Pilot RPC</div>
-            <div class="text-[10px] font-mono text-slate-400 max-w-[140px] truncate" title="${escapeHtml(regs.join(', '))}">${escapeHtml(regs[0] || '—')}${regs.length > 1 ? ` +${regs.length - 1}` : ''}</div>
+            <div class="text-[10px] font-mono text-slate-500 max-w-[140px] truncate" title="${escapeHtml(regs.join(', '))}">${escapeHtml(regs[0] || '-')}${regs.length > 1 ? ` +${regs.length - 1}` : ''}</div>
           </td>
           <td>${stBadge}</td>
           <td class="text-right whitespace-nowrap space-x-1">
-            <button onclick="window.openKobuPermitPdf('${escapeHtml(p.permit_id)}')" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer" title="Buka Dokumen Surat Izin PDF">PDF</button>
-            <button onclick="window.inspectPermitOnGis('${escapeHtml(p.permit_id)}')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold cursor-pointer" title="Inspeksi Poligon & Koridor 3D di Peta">Peta &rarr;</button>
+            <button type="button" data-kobu-pdf-id="${escapeHtml(p.permit_id)}" class="px-2 py-1 border border-slate-900 hover:bg-slate-200 text-[11px] font-semibold cursor-pointer" title="Buka Dokumen Surat Izin PDF">PDF</button>
+            <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1 bg-slate-900 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer" title="Inspeksi Poligon & Koridor 3D di Peta">Peta</button>
           </td>
         </tr>`;
     }).join('');
@@ -750,13 +765,19 @@
     });
 
     const isDark = document.documentElement.classList.contains('dark');
-    const tickColor = isDark ? '#a3a3a3' : '#475569';
-    const gridColor = isDark ? '#1f1f1f' : '#f1f5f9';
+    const wfCobalt = isDark ? '#5b82ff' : '#2554d9';
+    const wfAmber = '#eab308';
+    const wfInk = isDark ? '#f1f5f9' : '#0f172a';
+    const wfMuted = isDark ? '#94a3b8' : '#475569';
+    const wfError = isDark ? '#f87171' : '#dc2626';
+    const tickColor = wfMuted;
+    const gridColor = isDark ? '#334155' : '#cbd5e1';
 
     let actCount = 0, polyCount = 0;
     const pilots = new Set();
     const byRegion = {};
     const byOperator = {};
+    const opLabels = {};
     let altStandard = 0, altMid = 0, altHigh = 0;
     let srcNotam = 0, srcDnp = 0, srcCircle = 0;
 
@@ -775,8 +796,12 @@
       const reg = classifyProvince(p.location);
       byRegion[reg] = (byRegion[reg] || 0) + 1;
 
-      const op = p.operator_name || 'Unknown';
-      byOperator[op] = (byOperator[op] || 0) + 1;
+      const rawOp = (p.operator_name || 'Unknown').trim();
+      const opKey = rawOp.toLowerCase().replace(/^pt\.?\s+/, '').replace(/\s+/g, ' ');
+      byOperator[opKey] = (byOperator[opKey] || 0) + 1;
+      if (!opLabels[opKey] || rawOp.length > opLabels[opKey].length) {
+        opLabels[opKey] = rawOp;
+      }
 
       const alt = Number(p.max_altitude_ft) || 400;
       if (alt <= 400) altStandard++;
@@ -802,12 +827,12 @@
       infoCharts.region = new Chart(ctx1, {
         type: 'bar',
         data: {
-          labels: regEntries.map((e) => e[0]),
+          labels: regEntries.map((e) => e[0] === 'Lintas Sumatera / Lainnya' ? 'Lintas / Lainnya' : e[0]),
           datasets: [{
             label: 'Jumlah Izin',
             data: regEntries.map((e) => e[1]),
-            backgroundColor: ['#0f172a', '#2563eb', '#10b981', '#6366f1', '#f59e0b', '#64748b'],
-            borderRadius: 6
+            backgroundColor: [wfInk, wfCobalt, wfAmber, '#475569', '#1e40af', wfMuted],
+            borderRadius: 0
           }]
         },
         options: {
@@ -815,7 +840,7 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            x: { ticks: { color: tickColor, font: { size: 10 }, maxRotation: 0, autoSkip: false }, grid: { display: false } },
             y: { beginAtZero: true, ticks: { color: tickColor, precision: 0 }, grid: { color: gridColor } }
           }
         }
@@ -823,18 +848,21 @@
     }
 
     // Chart 2: Top 6 Operators
-    const opEntries = Object.entries(byOperator).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const opEntries = Object.entries(byOperator)
+      .map(([k, v]) => [opLabels[k] || k, v])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
     const ctx2 = document.getElementById('chart-info-operators');
     if (ctx2) {
       infoCharts.ops = new Chart(ctx2, {
         type: 'bar',
         data: {
-          labels: opEntries.map((e) => e[0].length > 24 ? e[0].slice(0, 24) + '…' : e[0]),
+          labels: opEntries.map((e) => e[0].length > 30 ? e[0].slice(0, 30) + '...' : e[0]),
           datasets: [{
             label: 'Dokumen Izin',
             data: opEntries.map((e) => e[1]),
-            backgroundColor: '#2563eb',
-            borderRadius: 6
+            backgroundColor: wfCobalt,
+            borderRadius: 0
           }]
         },
         options: {
@@ -859,8 +887,9 @@
           labels: ['≤ 400 ft (Standar CASR 107)', '401 – 700 ft (Menengah)', '> 700 ft (Otorisasi Tinggi)'],
           datasets: [{
             data: [altStandard, altMid, altHigh],
-            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-            borderWidth: 0
+            backgroundColor: [wfCobalt, wfAmber, wfError],
+            borderWidth: 2,
+            borderColor: isDark ? '#0f172a' : '#f1f5f9'
           }]
         },
         options: {
@@ -880,8 +909,9 @@
           labels: ['NOTAM AirNav Terpublikasi', 'Poligon Lampiran DNP', 'Radius Estimasi Lokasi'],
           datasets: [{
             data: [srcNotam, srcDnp, srcCircle],
-            backgroundColor: ['#2563eb', '#10b981', '#94a3b8'],
-            borderWidth: 0
+            backgroundColor: [wfCobalt, wfAmber, wfMuted],
+            borderWidth: 2,
+            borderColor: isDark ? '#0f172a' : '#f1f5f9'
           }]
         },
         options: {
@@ -927,8 +957,13 @@
     if (typeof Chart === 'undefined') return;
     const all = getPermitsList();
     const isDark = document.documentElement.classList.contains('dark');
-    const tickColor = isDark ? '#a3a3a3' : '#475569';
-    const gridColor = isDark ? '#1f1f1f' : '#f1f5f9';
+    const wfCobalt = isDark ? '#5b82ff' : '#2554d9';
+    const wfAmber = '#eab308';
+    const wfInk = isDark ? '#f1f5f9' : '#0f172a';
+    const wfMuted = isDark ? '#94a3b8' : '#475569';
+    const wfError = isDark ? '#f87171' : '#dc2626';
+    const tickColor = wfMuted;
+    const gridColor = isDark ? '#334155' : '#cbd5e1';
 
     Object.values(analyticsCharts).forEach((c) => { try { c.destroy(); } catch (_) {} });
     analyticsCharts = {};
@@ -955,8 +990,8 @@
         data: {
           labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
           datasets: [
-            { label: 'Total Izin Diterbitkan', data: mPermits, backgroundColor: isDark ? '#ffffff' : '#0f172a', borderRadius: 5 },
-            { label: 'Terverifikasi Poligon / NOTAM', data: mPolys, backgroundColor: '#10b981', borderRadius: 5 }
+            { label: 'Total Izin Diterbitkan', data: mPermits, backgroundColor: wfInk, borderRadius: 0 },
+            { label: 'Terverifikasi Poligon / NOTAM', data: mPolys, backgroundColor: wfCobalt, borderRadius: 0 }
           ]
         },
         options: {
@@ -1006,20 +1041,20 @@
               type: isLine ? 'line' : 'bar',
               label: 'Total Izin Operasi',
               data: yStats.map((s) => s.total),
-              backgroundColor: '#2563eb',
-              borderColor: '#2563eb',
-              tension: 0.3,
-              borderRadius: 6
+              backgroundColor: wfInk,
+              borderColor: wfInk,
+              tension: 0.2,
+              borderRadius: 0
             },
             {
               type: (isLine || isMixed) ? 'line' : 'bar',
               label: 'Poligon / NOTAM Resmi',
               data: yStats.map((s) => s.poly),
-              backgroundColor: '#10b981',
-              borderColor: '#10b981',
+              backgroundColor: wfCobalt,
+              borderColor: wfCobalt,
               borderWidth: 2,
-              tension: 0.3,
-              borderRadius: 6
+              tension: 0.2,
+              borderRadius: 0
             }
           ]
         },
@@ -1100,7 +1135,7 @@
       }
       if (txt) {
         txt.textContent = isAct ? 'Sedang Digunakan' : 'Gunakan Mode Ini';
-        txt.className = isAct ? 'mode-status-text font-bold text-slate-900' : 'mode-status-text font-medium text-slate-400';
+        txt.className = isAct ? 'mode-status-text font-bold text-slate-900' : 'mode-status-text font-medium text-slate-500';
       }
       if (pill) pill.classList.toggle('hidden', !isAct);
     });
@@ -1134,6 +1169,10 @@
     if (sidebar && toggleBtn) {
       toggleBtn.addEventListener('click', () => {
         sidebar.classList.toggle('collapsed');
+        const isCollapsed = sidebar.classList.contains('collapsed');
+        toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+        toggleBtn.setAttribute('aria-label', isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar');
+        toggleBtn.setAttribute('title', isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar');
         setTimeout(() => {
           if (typeof map !== 'undefined' && map && map.invalidateSize) map.invalidateSize();
           if (overviewMiniMap) overviewMiniMap.invalidateSize();
@@ -1152,24 +1191,181 @@
       });
     });
 
+    // Reusable Hold-to-Delete safety detent (mouse, touch, and keyboard)
+    window.bindHoldToDelete = function (btn, onConfirm, holdMs = 1000) {
+      if (!btn || btn.dataset.holdBound === '1') return;
+      btn.dataset.holdBound = '1';
+      btn.classList.add('kobu-hold-delete');
+      btn.style.setProperty('--hold-ms', `${holdMs}ms`);
+      let timer = null;
+
+      const cancel = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        btn.classList.remove('is-holding');
+      };
+
+      const start = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.type === 'keydown' && e.repeat) return;
+        if (e.type === 'keydown') e.preventDefault();
+        cancel();
+        btn.classList.add('is-holding');
+        timer = setTimeout(() => {
+          cancel();
+          if (typeof onConfirm === 'function') onConfirm();
+        }, holdMs);
+      };
+
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', cancel);
+      btn.addEventListener('pointerleave', cancel);
+      btn.addEventListener('pointercancel', cancel);
+      btn.addEventListener('keydown', start);
+      btn.addEventListener('keyup', cancel);
+      btn.addEventListener('blur', cancel);
+    };
+
+    // Gliding Tab Indicator helper
+    const syncGlidingTabs = (container) => {
+      if (!container) return;
+      const pill = container.querySelector('.kobu-gliding-pill');
+      const buttons = Array.from(container.querySelectorAll('button'));
+      if (!pill || !buttons.length) return;
+      const active = buttons.find((b) => b.classList.contains('bg-white') || b.getAttribute('aria-selected') === 'true') || buttons[0];
+      pill.style.width = `${active.offsetWidth}px`;
+      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+    };
+    document.querySelectorAll('.kobu-gliding-tabs').forEach((wrap) => {
+      syncGlidingTabs(wrap);
+      wrap.addEventListener('click', (e) => {
+        if (e.target.closest('button')) setTimeout(() => syncGlidingTabs(wrap), 20);
+      });
+      new MutationObserver(() => syncGlidingTabs(wrap)).observe(wrap, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['class', 'aria-selected']
+      });
+    });
+
+    // Mobile/Narrow-window Sidebar Drawer
+    const mobileSidebarBtn = document.getElementById('btn-mobile-sidebar-toggle');
+    const sidebarBackdrop = document.getElementById('kobu-sidebar-backdrop');
+    const closeMobileDrawer = () => {
+      if (sidebar) sidebar.classList.remove('mobile-open');
+      if (sidebarBackdrop) sidebarBackdrop.classList.add('hidden');
+      if (mobileSidebarBtn) mobileSidebarBtn.setAttribute('aria-expanded', 'false');
+    };
+    if (mobileSidebarBtn) {
+      mobileSidebarBtn.addEventListener('click', () => {
+        const willOpen = sidebar && !sidebar.classList.contains('mobile-open');
+        if (sidebar) sidebar.classList.toggle('mobile-open', willOpen);
+        if (sidebarBackdrop) sidebarBackdrop.classList.toggle('hidden', !willOpen);
+        mobileSidebarBtn.setAttribute('aria-expanded', String(!!willOpen));
+      });
+    }
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileDrawer);
+
     // 3. Sidebar Navigation Buttons
     document.querySelectorAll('[data-kobu-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nav = btn.getAttribute('data-kobu-nav');
+        closeMobileDrawer();
         window.switchKobuView(nav);
       });
     });
 
-    // 4. Sidebar Quick Filter (Ctrl+K) & Global Topbar Search
+    // 4. Sidebar Quick Filter, Search Unroll (Ctrl+K / Esc), & Global Search
+    const searchWrap = document.getElementById('kobu-search-unroll-wrap');
+    const searchUnrollBtn = document.getElementById('kobu-search-unroll-btn');
+    const globalSearch = document.getElementById('kobu-global-search');
+    const setSearchOpen = (open) => {
+      if (!searchWrap) return;
+      searchWrap.classList.toggle('is-open', open);
+      if (searchUnrollBtn) searchUnrollBtn.setAttribute('aria-expanded', String(open));
+      if (open && globalSearch) setTimeout(() => globalSearch.focus(), 40);
+    };
+    if (searchUnrollBtn) {
+      searchUnrollBtn.addEventListener('click', () => {
+        const isOpen = searchWrap && searchWrap.classList.contains('is-open');
+        if (!isOpen) setSearchOpen(true);
+        else if (globalSearch && globalSearch.value.trim()) {
+          const regIn = document.getElementById('reg-search-input');
+          if (regIn) regIn.value = globalSearch.value.trim();
+          window.switchKobuView('registry');
+        } else {
+          setSearchOpen(false);
+        }
+      });
+    }
+    if (globalSearch) {
+      globalSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const val = globalSearch.value.trim();
+          const regIn = document.getElementById('reg-search-input');
+          if (regIn) regIn.value = val;
+          window.switchKobuView('registry');
+        } else if (e.key === 'Escape') {
+          globalSearch.value = '';
+          setSearchOpen(false);
+          searchUnrollBtn?.focus();
+        }
+      });
+      globalSearch.addEventListener('blur', () => {
+        if (!globalSearch.value.trim()) setSearchOpen(false);
+      });
+    }
+
+    // Menu from the Button: Display Mode Popover
+    const modeMenuBtn = document.getElementById('btn-display-mode-menu');
+    const modePopover = document.getElementById('kobu-display-mode-popover');
+    const closeModePopover = () => {
+      if (modePopover) modePopover.classList.remove('is-open');
+      if (modeMenuBtn) modeMenuBtn.setAttribute('aria-expanded', 'false');
+    };
+    if (modeMenuBtn && modePopover) {
+      modeMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !modePopover.classList.contains('is-open');
+        modePopover.classList.toggle('is-open', willOpen);
+        modeMenuBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+      modePopover.querySelectorAll('[data-popover-mode]').forEach((item) => {
+        item.addEventListener('click', () => {
+          window.setKobuDashboardMode(item.getAttribute('data-popover-mode'));
+          closeModePopover();
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!modePopover.contains(e.target) && e.target !== modeMenuBtn) closeModePopover();
+      });
+    }
+
+    // Update Button (delegated, triggers Button to Progress state)
+    document.getElementById('btn-check-update')?.addEventListener('click', () => {
+      if (typeof window.checkAppUpdates === 'function') window.checkAppUpdates(true);
+    });
+
     const modSearch = document.getElementById('sidebar-module-search');
-    if (modSearch) {
-      document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault();
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (window.innerWidth < 1024) setSearchOpen(true);
+        else if (modSearch) {
           if (sidebar && sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
           modSearch.focus();
         }
-      });
+      } else if (e.key === 'Escape') {
+        closeModePopover();
+        closeMobileDrawer();
+        const closeInsp = document.getElementById('close-inspector') || document.getElementById('close-airport-inspector');
+        if (closeInsp) closeInsp.click();
+      }
+    });
+    if (modSearch) {
       modSearch.addEventListener('input', () => {
         const q = modSearch.value.trim().toLowerCase();
         document.querySelectorAll('#kobu-sidebar [data-kobu-nav]').forEach((btn) => {
@@ -1180,22 +1376,12 @@
       });
     }
 
-    const globalSearch = document.getElementById('kobu-global-search');
-    if (globalSearch) {
-      globalSearch.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          const val = globalSearch.value.trim();
-          const regIn = document.getElementById('reg-search-input');
-          if (regIn) regIn.value = val;
-          window.switchKobuView('registry');
-        }
-      });
-    }
-
-    // 5. Global Theme Toggle Button
+    // 5. Global Theme Toggle Button (with subtle Toggle Squash)
     const globalThemeBtn = document.getElementById('btn-global-theme-toggle');
     if (globalThemeBtn) {
       globalThemeBtn.addEventListener('click', () => {
+        globalThemeBtn.classList.add('is-squashed');
+        setTimeout(() => globalThemeBtn.classList.remove('is-squashed'), 110);
         const isDark = document.documentElement.classList.contains('dark');
         window.setKobuColorScheme(isDark ? 'light' : 'dark');
       });
@@ -1243,6 +1429,28 @@
         });
         renderAnalyticsPage();
       });
+    });
+
+    // Delegated click handler for permit action & navigation buttons (avoids inline onclick)
+    document.addEventListener('click', (e) => {
+      const goBtn = e.target.closest('[data-kobu-go]');
+      if (goBtn) {
+        window.switchKobuView(goBtn.getAttribute('data-kobu-go'), goBtn.getAttribute('data-kobu-filter') || undefined);
+        return;
+      }
+      if (e.target.closest('[data-kobu-add-permit]')) {
+        if (typeof window.openAddPermitFromAnywhere === 'function') window.openAddPermitFromAnywhere();
+        return;
+      }
+      const inspectBtn = e.target.closest('[data-kobu-inspect-id]');
+      if (inspectBtn) {
+        window.inspectPermitOnGis(inspectBtn.getAttribute('data-kobu-inspect-id'));
+        return;
+      }
+      const pdfBtn = e.target.closest('[data-kobu-pdf-id]');
+      if (pdfBtn) {
+        window.openKobuPermitPdf(pdfBtn.getAttribute('data-kobu-pdf-id'));
+      }
     });
 
     // When "View Polygons on Map" is clicked inside KML Converter, switch smoothly to GIS view

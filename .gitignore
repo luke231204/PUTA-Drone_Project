@@ -49,3 +49,12 @@ Evaluasi Persetujuan PUTA KOBU VI th 2026_up1*.pdf
 
 # External reference repos (never commit)
 rea-main/
+
+# Local Graphify knowledge graph output & ignore file
+graphify-out/
+.graphifyignore
+
+# Local UI backups, audits & Hallmark metadata
+backup-ui-pre-wayfind-*/
+.hallmark/
+anti-slop/
