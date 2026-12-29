@@ -8574,7 +8574,7 @@ window.exportUlgChartImage = exportUlgChartImage;
 // IN-APP VERSION CHECKER & CHANGELOG VIEWER (GitHub API)
 // ============================================================
 const CURRENT_APP_VERSION = '1.7.0';
-const GITHUB_REPO = 'luke231204/PUTA-Drone_Project';
+const GITHUB_REPO = 'luke231204/dronekobu6app';
 
 function openUpdateModal() {
   const modal = document.getElementById('update-modal');
