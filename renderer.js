@@ -19,6 +19,16 @@ try {
   console.warn('Failed to parse saved permit colors', e);
 }
 
+// Security helper: escape untrusted strings before innerHTML interpolation
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Multi-Flight Sortie Management State
 let permitFlightSorties = {};
 try {
@@ -816,7 +826,7 @@ window.renderAdminProfilesList = function () {
     return `
       <div class="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 border border-black/[0.03] text-xs font-bold gap-3">
         <div class="space-y-0.5 min-w-0 flex-1">
-          <p class="font-extrabold text-[#2a2334] truncate">${user.email} ${isCurrentUser ? '<span class="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100/50">You</span>' : ''}</p>
+          <p class="font-extrabold text-[#2a2334] truncate">${escapeHtml(user.email)} ${isCurrentUser ? '<span class="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100/50">You</span>' : ''}</p>
           <div class="flex items-center gap-1.5 mt-1 text-[9px] text-gray-400 uppercase tracking-wide">
             <span>Status:</span>
             <span class="${user.approved ? 'text-emerald-600 font-extrabold' : 'text-amber-500 font-extrabold'}">
@@ -826,7 +836,7 @@ window.renderAdminProfilesList = function () {
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
           <!-- Role Selector -->
-          <select onchange="updateUserProfile('${user.id}', { role: this.value })" class="bg-white border border-black/10 rounded-xl px-2 py-1 text-[11px] font-bold text-gray-700 focus:outline-none">
+          <select onchange="updateUserProfile('${escapeHtml(user.id)}', { role: this.value })" class="bg-white border border-black/10 rounded-xl px-2 py-1 text-[11px] font-bold text-gray-700 focus:outline-none">
             <option value="regular" ${user.role === 'regular' ? 'selected' : ''}>Regular</option>
             <option value="inspector" ${user.role === 'inspector' ? 'selected' : ''}>Inspector</option>
             <option value="dev" ${user.role === 'dev' ? 'selected' : ''}>Developer</option>
@@ -2278,26 +2288,26 @@ function renderDashboard() {
 
     card.innerHTML = `
       <div class="flex justify-between items-start gap-2">
-        <span class="text-[10px] font-mono text-gray-400 tracking-tight select-all">${permit.permit_id}</span>
+        <span class="text-[10px] font-mono text-gray-400 tracking-tight select-all">${escapeHtml(permit.permit_id)}</span>
         <span class="border px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-widest flex items-center gap-1 ${statusBadgeColor}">
           <span class="${pulseClass || 'w-1.5 h-1.5 rounded-full ' + statusDot}"></span>
-          ${displayStatus}
+          ${escapeHtml(displayStatus)}
         </span>
       </div>
-      <h3 class="text-sm font-bold text-gray-800 mt-2 truncate">${permit.operator_name}</h3>
+      <h3 class="text-sm font-bold text-gray-800 mt-2 truncate">${escapeHtml(permit.operator_name)}</h3>
       <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mt-1">
         <svg class="w-3.5 h-3.5 text-[#4a5d3e] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
         </svg>
-        ${permit.location}
+        ${escapeHtml(permit.location)}
       </p>
       <div class="mt-2 text-[10px] text-gray-500 flex flex-col gap-0.5 border-t border-black/5 pt-2 font-medium">
-        <span class="truncate" title="${pilotVal}"><strong>Pilot PUTA:</strong> ${pilotVal}</span>
-        <span class="truncate" title="${registryVal}"><strong>PUTA Registry:</strong> ${registryVal}</span>
+        <span class="truncate" title="${escapeHtml(pilotVal)}"><strong>Pilot PUTA:</strong> ${escapeHtml(pilotVal)}</span>
+        <span class="truncate" title="${escapeHtml(registryVal)}"><strong>PUTA Registry:</strong> ${escapeHtml(registryVal)}</span>
       </div>
       <div class="flex justify-between text-[10px] text-gray-400 mt-2 pt-2 border-t border-black/5 font-semibold">
-        <span>Year: ${permit.year}</span>
-        <span>Alt Limit: ${permit.max_altitude_ft ? permit.max_altitude_ft + ' ft' : 'No data'}</span>
+        <span>Year: ${escapeHtml(permit.year)}</span>
+        <span>Alt Limit: ${permit.max_altitude_ft ? escapeHtml(permit.max_altitude_ft) + ' ft' : 'No data'}</span>
       </div>
     `;
 
@@ -2400,7 +2410,7 @@ function renderAirportInspector(airport) {
         </button>
       </div>
       <div class="space-y-2">
-        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${airport.name}</h2>
+        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${escapeHtml(airport.name)}</h2>
         <div class="flex flex-wrap items-center gap-2">
           <span class="wf-badge-done font-bold">IATA: ${airport.code}</span>
           <span class="wf-badge-done font-bold">ICAO: ${airport.icao}</span>
@@ -2608,8 +2618,8 @@ function renderInspector() {
         </button>
       </div>
       <div>
-        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${permit.operator_name}</h2>
-        <span class="text-[11px] block mt-1 select-all" style="color: var(--color-muted);">${permit.permit_id}</span>
+        <h2 class="text-base font-extrabold leading-snug" style="color: var(--color-ink);">${escapeHtml(permit.operator_name)}</h2>
+        <span class="text-[11px] block mt-1 select-all" style="color: var(--color-muted);">${escapeHtml(permit.permit_id)}</span>
       </div>
     </div>
 
@@ -8659,13 +8669,12 @@ async function checkAppUpdates(isManual = false) {
 
     if (isNewer) {
       updateOutcomeLabel = 'Ada Update';
-      // NEW UPDATE AVAILABLE
       if (badgeEl) {
-        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+        badgeEl.className = 'wf-badge-notam';
         badgeEl.textContent = `New: ${latestVersion}`;
       }
       if (msgBox) {
-        msgBox.innerHTML = `<span class="text-rose-600 font-bold">New Version Available!</span><br/>Version <strong>${latestVersion}</strong> is now available for download. Your current installation is <strong>v${CURRENT_APP_VERSION}</strong>.`;
+        msgBox.innerHTML = `<strong class="text-slate-900">Update available: ${escapeHtml(latestVersion)}</strong><br/>Installed version: v${escapeHtml(CURRENT_APP_VERSION)}.`;
       }
       if (latestRelease && latestRelease.body) {
         if (changelogContainer) changelogContainer.classList.remove('hidden');
@@ -8677,18 +8686,17 @@ async function checkAppUpdates(isManual = false) {
       }
       showToast(`Update available: ${latestVersion}`, 'info');
     } else {
-      // UP TO DATE
       if (badgeEl) {
-        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        badgeEl.textContent = `Up to Date (v${CURRENT_APP_VERSION})`;
+        badgeEl.className = 'wf-badge-active';
+        badgeEl.textContent = 'Up to date';
       }
       if (msgBox) {
-        msgBox.innerHTML = `<span class="text-emerald-600 font-bold">You are on the latest version!</span><br/>PUTA-Monitor <strong>v${CURRENT_APP_VERSION}</strong> is completely up-to-date with the official OTBAN Wilayah VI release channel.`;
+        msgBox.textContent = `No newer release found on GitHub.`;
       }
       if (changelogContainer) changelogContainer.classList.add('hidden');
       if (downloadLink) downloadLink.classList.add('hidden');
       if (isManual) {
-        showToast('PUTA-Monitor is up to date!', 'success');
+        showToast('PUTA-Monitor is up to date.', 'success');
       }
     }
   } catch (err) {
@@ -8696,10 +8704,10 @@ async function checkAppUpdates(isManual = false) {
     updateOutcomeLabel = 'Offline';
     console.warn('Check update error:', err);
     if (msgBox) {
-      msgBox.innerHTML = `<span class="text-amber-600 font-bold">Network Offline / Unable to Connect</span><br/>Could not verify latest release from GitHub. Please check your internet connection.`;
+      msgBox.textContent = 'Could not reach GitHub Releases. Check your internet connection.';
     }
     if (badgeEl) {
-      badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700';
+      badgeEl.className = 'wf-badge-pending';
       badgeEl.textContent = 'Offline';
     }
   } finally {
@@ -8776,15 +8784,15 @@ function renderAmbiguousCandidates(candidates) {
   }
 
   container.innerHTML = candidates.map(c => `
-    <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-indigo-50/70 dark:hover:bg-indigo-900/30 border border-black/5 dark:border-white/5 transition-all cursor-pointer flex items-center justify-between group" onclick="selectAmbiguousPermitTarget('${c.permit_id}')">
+    <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-indigo-50/70 dark:hover:bg-indigo-900/30 border border-black/5 dark:border-white/5 transition-all cursor-pointer flex items-center justify-between group" data-ambig-permit-id="${escapeHtml(c.permit_id)}" onclick="selectAmbiguousPermitTarget(this.getAttribute('data-ambig-permit-id'))">
       <div class="space-y-0.5">
         <div class="text-xs font-bold text-[#2a2334] dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-          ${c.operator_name || c.operator}
+          ${escapeHtml(c.operator_name || c.operator)}
         </div>
         <div class="text-[10.5px] text-gray-500 dark:text-gray-400 flex items-center gap-2">
-          <span class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">${c.permit_id}</span>
+          <span class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">${escapeHtml(c.permit_id)}</span>
           <span>•</span>
-          <span class="truncate max-w-[200px]">${c.location}</span>
+          <span class="truncate max-w-[200px]">${escapeHtml(c.location)}</span>
         </div>
       </div>
       <button type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold group-hover:scale-105 transition-transform">

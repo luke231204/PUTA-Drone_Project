@@ -67,4 +67,13 @@ test('main.js uses runPythonJson helper and local date', () => {
   assert(mainJs.includes('cloudSynced'), 'cloudSynced status reporting missing');
 });
 
+test('security audit regressions resolved', () => {
+  assert(mainJs.includes('function resolveSafePdfPath('), 'Missing PDF path traversal helper');
+  assert(mainJs.includes('function requireRole('), 'Missing IPC role guard helper');
+  assert(mainJs.includes('function safePngDataUrl('), 'Missing PNG data-URL validator');
+  assert(mainJs.includes("profiles?id=eq.${encodeURIComponent(userId)}"), 'Unencoded userId in profile query');
+  assert(indexHtml.includes('http-equiv="Content-Security-Policy"'), 'Missing CSP meta tag');
+  assert(rendererJs.includes('function escapeHtml('), 'Missing escapeHtml helper in renderer.js');
+});
+
 console.log('ALL JS SMOKE TESTS PASSED');

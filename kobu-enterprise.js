@@ -1520,6 +1520,18 @@
       });
     });
 
+    // Sync Discord-style native titleBarOverlay colors with Platform / Night theme
+    const syncTitlebarTheme = () => {
+      if (window.api && window.api.setTitlebarTheme) {
+        window.api.setTitlebarTheme(document.documentElement.classList.contains('dark'));
+      }
+    };
+    syncTitlebarTheme();
+    new MutationObserver(syncTitlebarTheme).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
     // Registry & Analytics Ekspor popover toggles (reuses .kobu-popover-menu)
     [
       ['btn-registry-export', 'registry-export-popover'],
@@ -1861,7 +1873,11 @@
       }
       if (emailEl && avatarEl) {
         const val = (emailEl.textContent || '').trim();
-        if (val && val !== '-') avatarEl.textContent = val.slice(0, 2).toUpperCase();
+        if (/^lukmanyudand/i.test(val)) {
+          avatarEl.innerHTML = '<img src="assets/developer-portrait.jpg" alt="Lukman" class="w-full h-full object-cover object-top">';
+        } else if (val && val !== '-') {
+          avatarEl.textContent = val.slice(0, 2).toUpperCase();
+        }
       }
       refreshDashboardData();
     };

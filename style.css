@@ -322,7 +322,8 @@ body {
 .dark #telemetry-modal > div,
 .dark #regulations-modal > div,
 .dark #ulg-converter-modal > div,
-.dark #author-modal > div {
+.dark #author-modal > div,
+.dark #update-modal > div {
   background-color: var(--color-paper-3) !important;
   border: 2px solid var(--color-ink) !important;
   box-shadow: var(--shadow-card) !important;

@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PUTA-Monitor: Region VI Drone Permission Visualizer & Airspace Dashboard</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.supabase.co https://server.arcgisonline.com; connect-src 'self' https://*.supabase.co https://api.github.com https://opensky-network.org https://api.adsb.lol https://*.tile.openstreetmap.org; object-src 'none'; base-uri 'self';">
+  <title>PUTA-Monitor</title>
   <link rel="icon" type="image/png" href="Logo/NEWLOGO PUTA APP.png">
 
   <!-- Leaflet GIS Map CSS for main dashboard -->
@@ -327,7 +328,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="sidebar-user-avatar"
-              class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+              class="w-8 h-8 overflow-hidden bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
               PU</div>
             <div class="sidebar-hide-on-collapse min-w-0">
               <div id="user-display-email" class="text-xs font-semibold text-slate-900 truncate">-</div>
@@ -3499,27 +3500,25 @@
       <div id="update-modal"
         class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-black/40 p-4 transition-all opacity-0">
         <div
-          class="bg-white dark:bg-[#18181b] rounded-3xl shadow-2xl border border-black/[0.06] dark:border-white/10 w-full max-w-lg overflow-hidden flex flex-col scale-95 transition-all">
+          class="bg-white border-2 border-slate-900 w-full max-w-lg overflow-hidden flex flex-col scale-95 transition-all">
           <!-- Header -->
           <div
-            class="px-6 py-4 border-b border-black/[0.06] dark:border-white/10 flex items-center justify-between bg-slate-50 dark:bg-zinc-900">
-            <div class="flex items-center gap-2.5">
+            class="px-5 py-4 border-b-2 border-slate-900 flex items-center justify-between bg-white">
+            <div class="flex items-center gap-3">
               <div
-                class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center border border-emerald-500/20">
+                class="w-8 h-8 bg-slate-900 text-white flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"
                     d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
               </div>
               <div>
-                <h3 id="update-modal-title" class="text-sm font-extrabold text-gray-900 dark:text-zinc-100">Check for
-                  Updates</h3>
-                <p id="update-modal-subtitle" class="text-[10px] text-gray-400 font-medium">OTBAN Wilayah VI PUTA
-                  Airspace System</p>
+                <h3 id="update-modal-title" class="text-sm font-extrabold text-slate-900">Check for Updates</h3>
+                <p id="update-modal-subtitle" class="text-[10.5px] text-slate-500 font-medium">GitHub Releases</p>
               </div>
             </div>
-            <button onclick="closeUpdateModal()"
-              class="w-7 h-7 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors">
+            <button onclick="closeUpdateModal()" aria-label="Close update dialog"
+              class="w-8 h-8 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 flex items-center justify-center text-slate-600 transition-colors cursor-pointer">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -3527,37 +3526,35 @@
           </div>
 
           <!-- Body / Changelog -->
-          <div class="p-6 space-y-4 max-h-[50vh] overflow-y-auto">
-            <div id="update-status-badge-container" class="flex items-center justify-between">
-              <span class="text-xs font-bold text-gray-500">Current Installed: <strong
-                  class="text-gray-800 dark:text-zinc-100 font-mono">v1.7.0</strong></span>
-              <span id="update-latest-badge"
-                class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600">Checking...</span>
+          <div class="p-5 space-y-4 max-h-[50vh] overflow-y-auto">
+            <div id="update-status-badge-container" class="flex items-center justify-between pb-3 border-b border-slate-300">
+              <span class="text-xs font-bold text-slate-600">Installed: <strong
+                  class="text-slate-900 font-mono">v1.7.0</strong></span>
+              <span id="update-latest-badge" class="wf-badge-done">Checking...</span>
             </div>
 
             <div id="update-message-box"
-              class="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-black/5 dark:border-white/10 text-xs text-gray-600 dark:text-zinc-300 leading-relaxed font-medium">
-              Connecting to GitHub Releases repository...
+              class="text-xs text-slate-700 leading-relaxed font-medium">
+              Checking GitHub Releases...
             </div>
 
             <div id="update-changelog-container" class="space-y-2 hidden">
-              <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">What's New /
-                Changelog</span>
+              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Release Notes</span>
               <div id="update-changelog-body"
-                class="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-black/5 dark:border-white/10 text-xs text-gray-700 dark:text-zinc-200 font-mono whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                class="p-3 bg-slate-50 border border-slate-300 text-xs text-slate-800 font-mono whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
               </div>
             </div>
           </div>
 
           <!-- Footer Action -->
           <div
-            class="px-6 py-4 border-t border-black/[0.06] dark:border-white/10 flex items-center justify-end gap-2 bg-slate-50 dark:bg-zinc-900">
+            class="px-5 py-3.5 border-t-2 border-slate-900 flex items-center justify-end gap-2 bg-slate-50">
             <button onclick="closeUpdateModal()"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-black/5 dark:hover:bg-white/5 transition-all">Close</button>
+              class="px-4 py-2 bg-white hover:bg-slate-900 hover:text-white border-2 border-slate-900 text-xs font-bold text-slate-900 transition-colors cursor-pointer">Close</button>
             <a id="update-download-link" href="https://github.com/luke231204/PUTA-Drone_Project/releases"
               target="_blank"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition-all shadow-xs flex items-center gap-1.5 hidden">
-              <span>Download Update</span>
+              class="px-4 py-2 bg-slate-900 hover:bg-blue-700 border-2 border-slate-900 text-xs font-bold text-white transition-colors flex items-center gap-1.5 hidden">
+              <span>Open Release</span>
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />

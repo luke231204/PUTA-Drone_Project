@@ -299,13 +299,33 @@ html.dark #kobu-sidebar .sidebar-nav-btn.bg-slate-900 .bg-emerald-50 {
   font-weight: 800 !important;
 }
 
-/* Wayfind Topbar: Crisp 2px Ink Bottom Rule, Square Controls */
+/* Wayfind Topbar: Discord-style integrated titlebar + native Windows overlay controls */
 #kobu-topbar {
   background-color: var(--color-paper-3);
   border-bottom: var(--rule-bar) solid var(--color-ink);
   color: var(--color-ink);
   height: 52px;
   min-height: 52px;
+  padding-right: 148px !important; /* room for native — □ × overlay controls */
+  -webkit-app-region: drag;
+}
+
+#kobu-topbar button,
+#kobu-topbar input,
+#kobu-topbar select,
+#kobu-topbar a,
+#kobu-topbar .kobu-menu-anchor,
+#kobu-topbar .kobu-search-unroll {
+  -webkit-app-region: no-drag;
+}
+
+/* Allow dragging from sidebar top brand header too */
+#kobu-sidebar > div:first-child {
+  -webkit-app-region: drag;
+}
+#kobu-sidebar > div:first-child button,
+#kobu-sidebar > div:first-child a {
+  -webkit-app-region: no-drag;
 }
 
 #kobu-breadcrumb-page {

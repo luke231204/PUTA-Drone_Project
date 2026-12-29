@@ -16,15 +16,32 @@ function createWindow() {
   const mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
-    title: "PUTA-Monitor (Airport Authority Region VI)",
+    title: "PUTA-Monitor",
     icon: iconPath,
-    backgroundColor: '#000000',
+    backgroundColor: '#0f172a',
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#f8fafc',
+      symbolColor: '#0f172a',
+      height: 52
+    },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
+  });
+
+  // Sync native Windows overlay controls when toggling Wayfind Platform / Night theme
+  ipcMain.removeHandler('set-titlebar-theme');
+  ipcMain.handle('set-titlebar-theme', (event, isDark) => {
+    if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setTitleBarOverlay !== 'function') return;
+    mainWindow.setTitleBarOverlay(
+      isDark
+        ? { color: '#0f172a', symbolColor: '#f1f5f9', height: 52 }
+        : { color: '#f8fafc', symbolColor: '#0f172a', height: 52 }
+    );
   });
 
   // Load the dashboard layout
@@ -192,6 +209,40 @@ ipcMain.handle('load-permits', async () => {
   }
 });
 
+// Security helpers: safe PDF path confinement, IPC session/role checks, PNG data-URL allow-list
+function resolveSafePdfPath(baseDir, fileName) {
+  if (!baseDir || !fileName || typeof fileName !== 'string') return null;
+  if (fileName.includes('\0') || path.isAbsolute(fileName)) return null;
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(resolvedBase, fileName);
+  const inside = resolvedTarget.startsWith(resolvedBase + path.sep);
+  if (!inside || path.extname(resolvedTarget).toLowerCase() !== '.pdf') return null;
+  return resolvedTarget;
+}
+
+function requireRole(allowedRoles) {
+  if (!activeSession || !activeSession.user) {
+    return 'Authentication required.';
+  }
+  const role = activeSession.profile?.role;
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+    return 'Unauthorized role for this action.';
+  }
+  return null;
+}
+
+function safePngDataUrl(val) {
+  if (typeof val !== 'string') return '';
+  return /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(val) ? val : '';
+}
+
+function isValidUuidLike(val) {
+  return typeof val === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(val);
+}
+
+// Public project endpoint only (never hardcode service role or secret keys)
+const DEFAULT_SUPABASE_URL = 'https://fmporacvrfwtipujohxl.supabase.co';
+
 function loadEnv() {
   const envPaths = [
     path.join(__dirname, '.env'),
@@ -211,6 +262,9 @@ function loadEnv() {
       });
       break;
     }
+  }
+  if (!process.env.SUPABASE_URL) {
+    process.env.SUPABASE_URL = DEFAULT_SUPABASE_URL;
   }
 }
 
@@ -405,8 +459,11 @@ ipcMain.handle('auth-approve-inspector', async (event, userId) => {
   if (!activeSession || activeSession.profile.role !== 'dev') {
     return { success: false, error: "Unauthorized access." };
   }
+  if (!isValidUuidLike(userId)) {
+    return { success: false, error: "Invalid user ID." };
+  }
 
-  const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/profiles?id=eq.${userId}`;
+  const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`;
   try {
     const res = await fetch(url, {
       method: 'PATCH',
@@ -516,14 +573,14 @@ ipcMain.handle('open-pdf', async (event, fileName, year) => {
     const gdriveBase = findGDriveFolder();
     if (gdriveBase) {
       const parsedYear = parseInt(year);
-      const relativePath = parsedYear >= 2024 ? path.join(String(parsedYear), fileName) : fileName;
+      const relativePath = parsedYear >= 2024 ? path.join(String(parsedYear), String(fileName || '')) : String(fileName || '');
 
-      let fullPath = path.join(gdriveBase, relativePath);
-      if (!fs.existsSync(fullPath) && parsedYear >= 2026) {
-        const legacyRootPath = path.join(gdriveBase, fileName);
-        if (fs.existsSync(legacyRootPath)) fullPath = legacyRootPath;
+      let fullPath = resolveSafePdfPath(gdriveBase, relativePath);
+      if (fullPath && !fs.existsSync(fullPath) && parsedYear >= 2026) {
+        const legacyRootPath = resolveSafePdfPath(gdriveBase, String(fileName || ''));
+        if (legacyRootPath && fs.existsSync(legacyRootPath)) fullPath = legacyRootPath;
       }
-      if (fs.existsSync(fullPath)) {
+      if (fullPath && fs.existsSync(fullPath)) {
         const err = await shell.openPath(fullPath);
         if (!err) {
           return { success: true, openedLocally: true };
@@ -535,9 +592,11 @@ ipcMain.handle('open-pdf', async (event, fileName, year) => {
     // Fallback: Open Cloud URL
     loadEnv();
     const supabaseUrl = process.env.SUPABASE_URL;
-    if (supabaseUrl) {
+    if (supabaseUrl && fileName && path.extname(String(fileName)).toLowerCase() === '.pdf') {
+      const safeName = path.basename(String(fileName));
+      const safeYear = parseInt(year) || '';
       const sanitizedUrl = supabaseUrl.replace(/\/$/, '');
-      const cloudUrl = `${sanitizedUrl}/storage/v1/object/public/permit-pdfs/${year}/${encodeURIComponent(fileName)}`;
+      const cloudUrl = `${sanitizedUrl}/storage/v1/object/public/permit-pdfs/${safeYear}/${encodeURIComponent(safeName)}`;
       await shell.openExternal(cloudUrl);
       return { success: true, openedLocally: false };
     }
@@ -641,6 +700,8 @@ async function syncToSupabase(newPermit, localFilePath) {
 
 // IPC Handler to save a new permit into permits.json
 ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   const permitsPath = path.join(__dirname, 'data', 'permits.json');
   try {
     // 1. Auto-generate standardized filename
@@ -703,6 +764,8 @@ ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
 
 // Delete a permit from local permits.json and Supabase (keeps PDF archive untouched on disk/Drive)
 ipcMain.handle('delete-permit', async (event, permitId) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   const permitsPath = path.join(__dirname, 'data', 'permits.json');
   const id = String(permitId || '').trim();
   if (!id) return { success: false, error: 'Missing permit ID.' };
@@ -819,6 +882,8 @@ async function syncNotamToSupabase(permit, notamFilePath) {
 
 // IPC Handler to attach a NOTAM PDF to an existing permit
 ipcMain.handle('attach-notam', async (event, permitId, localFilePath) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   try {
     const permitsPath = path.join(__dirname, 'data', 'permits.json');
     if (!fs.existsSync(permitsPath)) {
@@ -1006,6 +1071,8 @@ function getPolygonCentroid(coords) {
 // UNIVERSAL AUTO-MATCH NOTAM INGESTION
 // =========================================================================
 ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   try {
     const permitsPath = path.join(__dirname, 'data', 'permits.json');
     if (!fs.existsSync(permitsPath)) {
@@ -1287,8 +1354,9 @@ ipcMain.handle('auto-ingest-notam', async (event, localFilePath) => {
 // IPC Handler to open attached NOTAM file
 ipcMain.handle('open-notam', async (event, notamFile) => {
   try {
-    const notamPath = path.join(__dirname, 'Notam', notamFile);
-    if (fs.existsSync(notamPath)) {
+    const notamBase = path.join(__dirname, 'Notam');
+    const notamPath = resolveSafePdfPath(notamBase, String(notamFile || ''));
+    if (notamPath && fs.existsSync(notamPath)) {
       const err = await shell.openPath(notamPath);
       if (!err) return { success: true, openedLocally: true };
     }
@@ -1296,9 +1364,10 @@ ipcMain.handle('open-notam', async (event, notamFile) => {
     // Cloud fallback from Supabase Storage
     loadEnv();
     const supabaseUrl = process.env.SUPABASE_URL;
-    if (supabaseUrl) {
+    if (supabaseUrl && notamFile && path.extname(String(notamFile)).toLowerCase() === '.pdf') {
+      const safeName = path.basename(String(notamFile));
       const sanitizedUrl = supabaseUrl.replace(/\/$/, '');
-      const cloudUrl = `${sanitizedUrl}/storage/v1/object/public/notam-pdfs/${encodeURIComponent(notamFile)}`;
+      const cloudUrl = `${sanitizedUrl}/storage/v1/object/public/notam-pdfs/${encodeURIComponent(safeName)}`;
       await shell.openExternal(cloudUrl);
       return { success: true, openedLocally: false };
     }
@@ -1350,6 +1419,8 @@ function compactSortieForCloud(sortie) {
 }
 
 ipcMain.handle('sorties-load-all', async () => {
+  const authErr = requireRole(['dev', 'inspector', 'regular']);
+  if (authErr) return { success: false, error: authErr, sorties: {} };
   const { url, key } = getSupabaseServiceConfig();
   if (!url || !key) return { success: false, offline: true, sorties: {} };
   try {
@@ -1375,6 +1446,8 @@ ipcMain.handle('sorties-load-all', async () => {
 });
 
 ipcMain.handle('sorties-save', async (event, permitId, sortie) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   const { url, key } = getSupabaseServiceConfig();
   if (!url || !key) return { success: false, offline: true };
   try {
@@ -1407,6 +1480,8 @@ ipcMain.handle('sorties-save', async (event, permitId, sortie) => {
 });
 
 ipcMain.handle('sorties-delete', async (event, sortieId) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
   const { url, key } = getSupabaseServiceConfig();
   if (!url || !key) return { success: false, offline: true };
   try {
@@ -1422,6 +1497,11 @@ ipcMain.handle('sorties-delete', async (event, sortieId) => {
 });
 
 ipcMain.handle('sorties-update-raw-url', async (event, sortieId, rawFileUrl) => {
+  const authErr = requireRole(['dev', 'inspector']);
+  if (authErr) return { success: false, error: authErr };
+  if (rawFileUrl && !/^https?:\/\//i.test(String(rawFileUrl).trim())) {
+    return { success: false, error: 'Only http:// and https:// URLs are allowed.' };
+  }
   const { url, key } = getSupabaseServiceConfig();
   if (!url || !key) return { success: false, offline: true };
   try {
@@ -1690,18 +1770,18 @@ function buildAnalyticsPdfHtml(payload) {
   </div>
   <div class="kpis">
     <div class="kpi"><div class="kpi-lbl">Tahun Terdata</div><div class="kpi-val">${escapeReportHtml(s.years_label || '3 Tahun')}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Akumulasi Izin</div><div class="kpi-val">${s.total_permits ?? 0} Dokumen</div></div>
-    <div class="kpi"><div class="kpi-lbl">Operator Unik</div><div class="kpi-val">${s.unique_operators ?? 0} Instansi</div></div>
+    <div class="kpi"><div class="kpi-lbl">Akumulasi Izin</div><div class="kpi-val">${Number(s.total_permits) || 0} Dokumen</div></div>
+    <div class="kpi"><div class="kpi-lbl">Operator Unik</div><div class="kpi-val">${Number(s.unique_operators) || 0} Instansi</div></div>
     <div class="kpi"><div class="kpi-lbl">Rata-rata Pilot / Izin</div><div class="kpi-val" style="color:#2554d9">${escapeReportHtml(s.avg_pilots || '0.0')} Pilot</div></div>
   </div>
   <div class="charts">
     <div class="card">
       <div class="card-title">Tren Bulanan Penerbitan Izin (${selYr})</div>
-      ${charts.monthly_png ? `<img src="${charts.monthly_png}" alt="Monthly Chart">` : '<p>Chart unavailable</p>'}
+      ${safePngDataUrl(charts.monthly_png) ? `<img src="${safePngDataUrl(charts.monthly_png)}" alt="Monthly Chart">` : '<p>Chart unavailable</p>'}
     </div>
     <div class="card">
       <div class="card-title">Tren Pertahun &amp; Kepatuhan Geospasial (2024–2026)</div>
-      ${charts.yearly_png ? `<img src="${charts.yearly_png}" alt="Yearly Chart">` : '<p>Chart unavailable</p>'}
+      ${safePngDataUrl(charts.yearly_png) ? `<img src="${safePngDataUrl(charts.yearly_png)}" alt="Yearly Chart">` : '<p>Chart unavailable</p>'}
     </div>
   </div>
   <div class="tables">
