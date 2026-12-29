@@ -6,7 +6,62 @@
   "scripts": {
     "start": "electron .",
     "build:css": "tailwindcss -i ./tailwind-input.css -o ./assets/tailwind.css --minify",
-    "test": "node tests/smoke.js && python tests/test_smoke.py"
+    "test": "node tests/smoke.js && python tests/test_smoke.py",
+    "dist": "npm run build:css && electron-builder --win nsis",
+    "release": "npm run build:css && electron-builder --win nsis --publish always"
+  },
+  "build": {
+    "appId": "id.go.dephub.obu6.putamonitor",
+    "productName": "PUTA-Monitor",
+    "directories": {
+      "output": "dist"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "luke231204",
+        "repo": "PUTA-Drone_Project"
+      }
+    ],
+    "files": [
+      "**/*",
+      "!.env",
+      "!*.env",
+      "!data/*.env",
+      "!data/Cred.env",
+      "!data/session.json",
+      "!data/dji_keychains/**",
+      "!data/.electron-userdata/**",
+      "!6. KOBU VI - PADANG/**",
+      "!Notam/**",
+      "!Log/**",
+      "!Contoh Laporan/**",
+      "!backup-ui-pre-wayfind-*/**",
+      "!rea-main/**",
+      "!graphify-out/**",
+      "!scratch/**",
+      "!docs/**",
+      "!.agents/**",
+      "!anti-slop/**",
+      "!.hallmark/**",
+      "!tests/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "Logo/NEWLOGO PUTA APP.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
   },
   "keywords": [
     "drone",
@@ -18,9 +73,11 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "electron": "^42.4.1",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
-    "dji-log-parser-js": "^0.5.7"
+    "dji-log-parser-js": "^0.5.7",
+    "electron-updater": "^6.8.11"
   }
 }

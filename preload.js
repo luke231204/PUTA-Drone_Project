@@ -23,6 +23,14 @@ contextBridge.exposeInMainWorld('api', {
   exportRegistryReport: (format, rows, summary) => ipcRenderer.invoke('export-registry-report', format, rows, summary),
   exportAnalyticsReport: (format, payload) => ipcRenderer.invoke('export-analytics-report', format, payload),
   setTitlebarTheme: (isDark) => ipcRenderer.invoke('set-titlebar-theme', !!isDark),
+  updaterCheck: () => ipcRenderer.invoke('updater-check'),
+  updaterDownload: () => ipcRenderer.invoke('updater-download'),
+  updaterInstall: () => ipcRenderer.invoke('updater-install'),
+  onUpdaterEvent: (cb) => {
+    const handler = (_event, payload) => cb(payload);
+    ipcRenderer.on('updater-event', handler);
+    return () => ipcRenderer.removeListener('updater-event', handler);
+  },
   signUp: (email, password, role) => ipcRenderer.invoke('auth-sign-up', email, password, role),
   signIn: (email, password) => ipcRenderer.invoke('auth-sign-in', email, password),
   getSession: () => ipcRenderer.invoke('auth-get-session'),

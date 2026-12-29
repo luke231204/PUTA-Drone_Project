@@ -8629,13 +8629,25 @@ async function checkAppUpdates(isManual = false) {
 
   if (isManual) {
     openUpdateModal();
-    if (msgBox) msgBox.innerHTML = 'Connecting to GitHub repository to check for newer releases...';
+    if (msgBox) msgBox.textContent = 'Checking GitHub Releases...';
     if (badgeEl) {
-      badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600';
+      badgeEl.className = 'wf-badge-done';
       badgeEl.textContent = 'Checking...';
     }
     if (changelogContainer) changelogContainer.classList.add('hidden');
     if (downloadLink) downloadLink.classList.add('hidden');
+  }
+
+  // Packaged NSIS installer: use electron-updater for one-click download & restart
+  if (window.api && window.api.updaterCheck) {
+    const upRes = await window.api.updaterCheck();
+    if (upRes && upRes.supported) {
+      if (spinIcon) spinIcon.classList.remove('animate-spin', 'text-sky-600');
+      if (updateBtn) updateBtn.setAttribute('data-progress-state', 'done');
+      if (btnText) btnText.textContent = 'Update';
+      setTimeout(() => { if (updateBtn) updateBtn.setAttribute('data-progress-state', 'idle'); }, 1500);
+      return;
+    }
   }
 
   try {
@@ -8726,6 +8738,62 @@ async function checkAppUpdates(isManual = false) {
 window.checkAppUpdates = checkAppUpdates;
 window.openUpdateModal = openUpdateModal;
 window.closeUpdateModal = closeUpdateModal;
+
+// One-click in-app auto-update controller (electron-updater in packaged NSIS builds)
+let updaterStage = 'idle'; // idle | available | downloading | downloaded
+function initOneClickUpdater() {
+  if (!window.api || !window.api.onUpdaterEvent) return;
+  window.api.onUpdaterEvent((ev) => {
+    const badgeEl = document.getElementById('update-latest-badge');
+    const msgBox = document.getElementById('update-message-box');
+    const progressWrap = document.getElementById('update-progress-wrap');
+    const progressBar = document.getElementById('update-progress-bar');
+    const progressPct = document.getElementById('update-progress-pct');
+    const actionBtn = document.getElementById('update-action-btn');
+    const downloadLink = document.getElementById('update-download-link');
+
+    if (ev.type === 'available') {
+      updaterStage = 'available';
+      if (badgeEl) { badgeEl.className = 'wf-badge-notam'; badgeEl.textContent = `New: v${ev.version}`; }
+      if (msgBox) msgBox.innerHTML = `<strong class="text-slate-900">Update available: v${escapeHtml(ev.version)}</strong><br/>Click Download &amp; Install to update automatically.`;
+      if (actionBtn) { actionBtn.textContent = 'Download & Install'; actionBtn.disabled = false; actionBtn.classList.remove('hidden'); }
+      if (downloadLink) downloadLink.classList.add('hidden');
+      if (progressWrap) progressWrap.classList.add('hidden');
+    } else if (ev.type === 'progress') {
+      updaterStage = 'downloading';
+      const pct = Math.max(0, Math.min(100, Number(ev.percent) || 0));
+      if (progressWrap) progressWrap.classList.remove('hidden');
+      if (progressBar) progressBar.style.width = `${pct}%`;
+      if (progressPct) progressPct.textContent = `${pct}%`;
+      if (actionBtn) { actionBtn.textContent = `Downloading ${pct}%...`; actionBtn.disabled = true; actionBtn.classList.remove('hidden'); }
+    } else if (ev.type === 'downloaded') {
+      updaterStage = 'downloaded';
+      if (badgeEl) { badgeEl.className = 'wf-badge-active'; badgeEl.textContent = 'Ready to Install'; }
+      if (msgBox) msgBox.textContent = `v${ev.version} downloaded. Restart PUTA-Monitor to finish installing.`;
+      if (progressWrap) progressWrap.classList.remove('hidden');
+      if (progressBar) progressBar.style.width = '100%';
+      if (progressPct) progressPct.textContent = '100%';
+      if (actionBtn) { actionBtn.textContent = 'Restart & Install'; actionBtn.disabled = false; actionBtn.classList.remove('hidden'); }
+    } else if (ev.type === 'error') {
+      updaterStage = 'idle';
+      if (badgeEl) { badgeEl.className = 'wf-badge-pending'; badgeEl.textContent = 'Error'; }
+      if (msgBox) msgBox.textContent = `Update failed: ${ev.message || 'Unknown error'}`;
+      if (actionBtn) actionBtn.disabled = false;
+    }
+  });
+}
+
+window.handleOneClickUpdate = async function () {
+  if (!window.api) return;
+  const actionBtn = document.getElementById('update-action-btn');
+  if (updaterStage === 'downloaded') {
+    window.api.updaterInstall();
+  } else if (updaterStage === 'available') {
+    if (actionBtn) { actionBtn.disabled = true; actionBtn.textContent = 'Starting download...'; }
+    await window.api.updaterDownload();
+  }
+};
+initOneClickUpdater();
 
 
 // Explicit window bindings for HTML onclick handlers

@@ -48,6 +48,56 @@ function createWindow() {
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadFile('index.html');
 
+  // Auto-updater (electron-updater via GitHub Releases, active in packaged NSIS builds)
+  let autoUpdater = null;
+  if (app.isPackaged) {
+    try {
+      ({ autoUpdater } = require('electron-updater'));
+      autoUpdater.autoDownload = false;
+      autoUpdater.autoInstallOnAppQuit = true;
+      const sendUpdater = (payload) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('updater-event', payload);
+        }
+      };
+      autoUpdater.on('checking-for-update', () => sendUpdater({ type: 'checking' }));
+      autoUpdater.on('update-available', (info) => sendUpdater({ type: 'available', version: info.version, releaseNotes: info.releaseNotes || '' }));
+      autoUpdater.on('update-not-available', (info) => sendUpdater({ type: 'none', version: info?.version || '' }));
+      autoUpdater.on('download-progress', (p) => sendUpdater({ type: 'progress', percent: Math.round(p.percent || 0) }));
+      autoUpdater.on('update-downloaded', (info) => sendUpdater({ type: 'downloaded', version: info.version }));
+      autoUpdater.on('error', (err) => sendUpdater({ type: 'error', message: err?.message || String(err) }));
+    } catch (err) {
+      console.warn('autoUpdater init skipped:', err.message);
+      autoUpdater = null;
+    }
+  }
+
+  ipcMain.removeHandler('updater-check');
+  ipcMain.removeHandler('updater-download');
+  ipcMain.removeHandler('updater-install');
+  ipcMain.handle('updater-check', async () => {
+    if (!app.isPackaged || !autoUpdater) return { supported: false };
+    try {
+      const res = await autoUpdater.checkForUpdates();
+      return { supported: true, success: true, version: res?.updateInfo?.version || null };
+    } catch (err) {
+      return { supported: true, success: false, error: err?.message || String(err) };
+    }
+  });
+  ipcMain.handle('updater-download', async () => {
+    if (!app.isPackaged || !autoUpdater) return { supported: false };
+    try {
+      await autoUpdater.downloadUpdate();
+      return { supported: true, success: true };
+    } catch (err) {
+      return { supported: true, success: false, error: err?.message || String(err) };
+    }
+  });
+  ipcMain.handle('updater-install', () => {
+    if (app.isPackaged && autoUpdater) autoUpdater.quitAndInstall();
+    return { supported: !!(app.isPackaged && autoUpdater) };
+  });
+
 
   // Open devtools so we can debug auth issues
   // mainWindow.webContents.openDevTools();

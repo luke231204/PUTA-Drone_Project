@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PUTA-Monitor — Download</title>
+  <link rel="icon" type="image/png" href="site-assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f1f5f9;
+      --paper-2: #e2e8f0;
+      --paper-3: #ffffff;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #475569;
+      --rule: #cbd5e1;
+      --accent: #2554d9;
+      --accent-ink: #ffffff;
+      --amber: #f5b72f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Chivo Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--ink);
+      object-fit: cover;
+      display: block;
+    }
+    .brand strong { font-size: 14px; font-weight: 800; display: block; line-height: 1.1; }
+    .brand span { font-size: 10px; color: var(--muted); display: block; }
+    .nav-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 7px 12px;
+      border: 2px solid var(--ink);
+      background: var(--paper-3);
+      white-space: nowrap;
+    }
+    .nav-link:hover { background: var(--ink); color: var(--paper-3); }
+
+    .hero {
+      position: relative;
+      border: 2px solid var(--ink);
+      background-image:
+        linear-gradient(90deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.78) 46%, rgba(15, 23, 42, 0.12) 72%, rgba(15, 23, 42, 0.0) 100%),
+        url('site-assets/hero.jpg');
+      background-size: cover;
+      background-position: right 30%;
+      color: #ffffff;
+      padding: 40px 32px;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .hero-inner { max-width: 540px; }
+    .ver-pill {
+      display: inline-block;
+      background: var(--amber);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border: 2px solid var(--ink);
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .hero p {
+      font-size: 12.5px;
+      color: #e2e8f0;
+      margin-bottom: 22px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 2px solid #ffffff;
+      padding: 11px 18px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--ink); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      padding: 11px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }
+    .meta-note {
+      margin-top: 10px;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--paper-3);
+      border: 2px solid var(--ink);
+      padding: 18px;
+    }
+    .card h2 {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+    .card p, .card li {
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+    .card ul { padding-left: 16px; display: grid; gap: 6px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .notes-body {
+      font-size: 11px;
+      white-space: pre-wrap;
+      color: var(--ink-2);
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 11.5px;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-weight: 700; text-align: right; }
+
+    footer {
+      border-top: 2px solid var(--ink);
+      padding-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    footer a { color: var(--ink); font-weight: 700; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 780px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .hero {
+        padding: 28px 20px;
+        background-image:
+          linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.92) 100%),
+          url('site-assets/hero.jpg');
+      }
+      .topbar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img src="site-assets/logo.png" alt="PUTA-Monitor logo" width="36" height="36" />
+        <div>
+          <strong>PUTA-Monitor</strong>
+          <span>OBU Wilayah VI Padang</span>
+        </div>
+      </a>
+      <a class="nav-link" href="https://github.com/luke231204/PUTA-Drone_Project" target="_blank" rel="noopener">GitHub Repo</a>
+    </header>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <div id="version-badge" class="ver-pill">v1.7.0 · Windows x64</div>
+        <h1>Drone permit tracking and flight log audits on Windows.</h1>
+        <p>Desktop tool for Kantor Otoritas Bandar Udara Wilayah VI Padang to store PUTA approvals, map NOTAM airspace polygons, check flight logs, and export reports.</p>
+        <div class="cta-row">
+          <a id="download-btn" class="btn-primary" href="https://github.com/luke231204/PUTA-Drone_Project/releases/latest">
+            Download for Windows (.exe)
+          </a>
+          <a class="btn-ghost" href="https://github.com/luke231204/PUTA-Drone_Project/releases" target="_blank" rel="noopener">
+            All Releases
+          </a>
+        </div>
+        <div id="asset-meta" class="meta-note">Windows 10/11 (64-bit) · Auto-updates inside the app after first install</div>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <h2>Permits &amp; GIS Map</h2>
+        <p>Track 2024–2026 DNP approvals, official NOTAM polygons, airport KKOP rings, and daily operating windows on one map.</p>
+      </div>
+      <div class="card">
+        <h2>Flight Log Audit</h2>
+        <p>Inspect PX4 (.ulg) and DJI (.txt) logs, compare peak altitude and track bounds against permits, and share sortie summaries via Supabase.</p>
+      </div>
+      <div class="card">
+        <h2>PDF Auto-Fill &amp; Exports</h2>
+        <p>Read new DNP PDFs directly into the Add Permit form and export clean PDF, Word (.docx), Excel (.xlsx), and CSV reports.</p>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Latest Release Notes</h2>
+        <div id="release-notes" class="notes-body">Loading latest release notes from GitHub...</div>
+      </div>
+      <div class="card">
+        <h2>Install Details</h2>
+        <div class="kv"><span class="k">Platform</span><span class="v">Windows 10/11 x64</span></div>
+        <div class="kv"><span class="k">Installer</span><span class="v">NSIS (.exe)</span></div>
+        <div class="kv"><span class="k">Updates</span><span class="v">In-app (GitHub Releases)</span></div>
+        <div class="kv"><span class="k">Version</span><span id="detail-version" class="v">v1.7.0</span></div>
+        <ul style="margin-top: 12px;">
+          <li>First run may show Windows SmartScreen (unsigned installer): click <strong>More info → Run anyway</strong>.</li>
+          <li>PDF auto-fill, Word/Excel exports, and KML/ULog converters require Python installed locally.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <div>Built by Lukman Yudand Hidayat · Kantor Otoritas Bandar Udara Wilayah VI Padang</div>
+      <div><a href="https://github.com/luke231204/PUTA-Drone_Project/releases/latest" target="_blank" rel="noopener">Latest Release</a></div>
+    </footer>
+  </div>
+
+  <script>
+    (async () => {
+      try {
+        const res = await fetch('https://api.github.com/repos/luke231204/PUTA-Drone_Project/releases/latest', {
+          headers: { Accept: 'application/vnd.github.v3+json' }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rel = await res.json();
+        const tag = rel.tag_name || 'v1.7.0';
+        document.getElementById('version-badge').textContent = `${tag} · Windows x64`;
+        document.getElementById('detail-version').textContent = tag;
+        if (rel.body) {
+          document.getElementById('release-notes').textContent = rel.body;
+        }
+        const exe = (rel.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.exe'));
+        if (exe && exe.browser_download_url) {
+          const btn = document.getElementById('download-btn');
+          btn.href = exe.browser_download_url;
+          const mb = (exe.size / (1024 * 1024)).toFixed(1);
+          document.getElementById('asset-meta').textContent = `${exe.name} (${mb} MB) · Auto-updates inside the app`;
+        }
+      } catch (_) {
+        document.getElementById('release-notes').textContent =
+          'Could not load release notes right now. Visit the GitHub Releases page to view the latest changelog and download the installer.';
+      }
+    })();
+  </script>
+</body>
+</html>

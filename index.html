@@ -3538,6 +3538,16 @@
               Checking GitHub Releases...
             </div>
 
+            <div id="update-progress-wrap" class="hidden space-y-1.5">
+              <div class="flex justify-between text-[10px] font-bold text-slate-600">
+                <span>Downloading update...</span>
+                <span id="update-progress-pct" class="tabular-nums">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200 border border-slate-900 overflow-hidden">
+                <div id="update-progress-bar" class="h-full bg-blue-700 transition-all duration-150" style="width: 0%;"></div>
+              </div>
+            </div>
+
             <div id="update-changelog-container" class="space-y-2 hidden">
               <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Release Notes</span>
               <div id="update-changelog-body"
@@ -3551,6 +3561,10 @@
             class="px-5 py-3.5 border-t-2 border-slate-900 flex items-center justify-end gap-2 bg-slate-50">
             <button onclick="closeUpdateModal()"
               class="px-4 py-2 bg-white hover:bg-slate-900 hover:text-white border-2 border-slate-900 text-xs font-bold text-slate-900 transition-colors cursor-pointer">Close</button>
+            <button id="update-action-btn" type="button" onclick="handleOneClickUpdate()"
+              class="px-4 py-2 bg-slate-900 hover:bg-blue-700 border-2 border-slate-900 text-xs font-bold text-white transition-colors cursor-pointer hidden">
+              Download &amp; Install
+            </button>
             <a id="update-download-link" href="https://github.com/luke231204/PUTA-Drone_Project/releases"
               target="_blank"
               class="px-4 py-2 bg-slate-900 hover:bg-blue-700 border-2 border-slate-900 text-xs font-bold text-white transition-colors flex items-center gap-1.5 hidden">
