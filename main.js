@@ -701,6 +701,47 @@ ipcMain.handle('save-permit', async (event, newPermit, localFilePath) => {
   }
 });
 
+// Delete a permit from local permits.json and Supabase (keeps PDF archive untouched on disk/Drive)
+ipcMain.handle('delete-permit', async (event, permitId) => {
+  const permitsPath = path.join(__dirname, 'data', 'permits.json');
+  const id = String(permitId || '').trim();
+  if (!id) return { success: false, error: 'Missing permit ID.' };
+  try {
+    let removed = false;
+    if (fs.existsSync(permitsPath)) {
+      const list = JSON.parse(fs.readFileSync(permitsPath, 'utf8'));
+      const next = list.filter((p) => String(p.permit_id) !== id);
+      removed = next.length !== list.length;
+      if (removed) {
+        fs.writeFileSync(permitsPath, JSON.stringify(next, null, 2), 'utf8');
+      }
+    }
+
+    let cloudSynced = false;
+    let syncError = null;
+    const { url, key } = getSupabaseServiceConfig();
+    if (url && key) {
+      try {
+        const res = await fetch(`${url}/rest/v1/permits?permit_id=eq.${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { apikey: key, Authorization: `Bearer ${key}` }
+        });
+        if (!res.ok) {
+          syncError = await res.text();
+        } else {
+          cloudSynced = true;
+        }
+      } catch (err) {
+        syncError = err.message || String(err);
+      }
+    }
+    return { success: true, removed, cloudSynced, syncError };
+  } catch (err) {
+    console.error('Failed to delete permit:', err);
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
 // Helper function to sync NOTAM to Supabase Cloud
 async function syncNotamToSupabase(permit, notamFilePath) {
   loadEnv();
@@ -1271,6 +1312,464 @@ ipcMain.handle('open-notam', async (event, notamFile) => {
 // IPC Handler to convert PDF/Image to KML
 ipcMain.handle('convert-to-kml', async (event, filePath) => {
   return runPythonJson(path.join(__dirname, 'convert_to_kml.py'), [filePath]);
+});
+
+ipcMain.handle('parse-permit-pdf', async (event, filePath) => {
+  return runPythonJson(path.join(__dirname, 'extract_permit_pdf.py'), [filePath]);
+});
+
+// Shared flight sortie sync (Supabase JSON summary + optional Google Drive raw file URL)
+function getSupabaseServiceConfig() {
+  loadEnv();
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || '';
+  return { url, key };
+}
+
+function downsampleArray(arr, maxPoints = 600) {
+  if (!Array.isArray(arr) || arr.length <= maxPoints) return arr;
+  const step = Math.ceil(arr.length / maxPoints);
+  const out = [];
+  for (let i = 0; i < arr.length; i += step) out.push(arr[i]);
+  if (out[out.length - 1] !== arr[arr.length - 1]) out.push(arr[arr.length - 1]);
+  return out;
+}
+
+function compactSortieForCloud(sortie) {
+  const copy = { ...sortie };
+  delete copy.filePath; // machine-local path never useful on another PC
+  if (Array.isArray(copy.track)) copy.track = downsampleArray(copy.track, 600);
+  if (Array.isArray(copy.points)) copy.points = downsampleArray(copy.points, 600);
+  if (copy.studioData && typeof copy.studioData === 'object') {
+    const sd = { ...copy.studioData };
+    if (Array.isArray(sd.track)) sd.track = downsampleArray(sd.track, 600);
+    if (Array.isArray(sd.telemetry)) sd.telemetry = downsampleArray(sd.telemetry, 600);
+    copy.studioData = sd;
+  }
+  return copy;
+}
+
+ipcMain.handle('sorties-load-all', async () => {
+  const { url, key } = getSupabaseServiceConfig();
+  if (!url || !key) return { success: false, offline: true, sorties: {} };
+  try {
+    const res = await fetch(`${url}/rest/v1/flight_sorties?select=id,permit_id,sortie_name,raw_file_url,payload&order=created_at.asc`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!res.ok) {
+      const msg = await res.text();
+      return { success: false, error: msg, sorties: {} };
+    }
+    const rows = await res.json();
+    const grouped = {};
+    for (const row of rows) {
+      if (!row.permit_id || !row.payload) continue;
+      const item = { ...row.payload, id: row.id, raw_file_url: row.raw_file_url || row.payload.raw_file_url || '' };
+      if (!grouped[row.permit_id]) grouped[row.permit_id] = [];
+      grouped[row.permit_id].push(item);
+    }
+    return { success: true, sorties: grouped };
+  } catch (err) {
+    return { success: false, error: err.message || String(err), sorties: {} };
+  }
+});
+
+ipcMain.handle('sorties-save', async (event, permitId, sortie) => {
+  const { url, key } = getSupabaseServiceConfig();
+  if (!url || !key) return { success: false, offline: true };
+  try {
+    const compact = compactSortieForCloud(sortie);
+    const body = {
+      id: String(sortie.id),
+      permit_id: String(permitId),
+      sortie_name: sortie.sortie_name || null,
+      raw_file_url: sortie.raw_file_url || null,
+      payload: compact
+    };
+    const res = await fetch(`${url}/rest/v1/flight_sorties?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const msg = await res.text();
+      return { success: false, error: msg };
+    }
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('sorties-delete', async (event, sortieId) => {
+  const { url, key } = getSupabaseServiceConfig();
+  if (!url || !key) return { success: false, offline: true };
+  try {
+    const res = await fetch(`${url}/rest/v1/flight_sorties?id=eq.${encodeURIComponent(String(sortieId))}`, {
+      method: 'DELETE',
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!res.ok) return { success: false, error: await res.text() };
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('sorties-update-raw-url', async (event, sortieId, rawFileUrl) => {
+  const { url, key } = getSupabaseServiceConfig();
+  if (!url || !key) return { success: false, offline: true };
+  try {
+    const res = await fetch(`${url}/rest/v1/flight_sorties?id=eq.${encodeURIComponent(String(sortieId))}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({ raw_file_url: rawFileUrl || null })
+    });
+    if (!res.ok) return { success: false, error: await res.text() };
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('open-external-url', async (event, targetUrl) => {
+  if (!targetUrl || !/^https?:\/\//i.test(String(targetUrl).trim())) {
+    return { success: false, error: 'Only http:// and https:// URLs are allowed.' };
+  }
+  await shell.openExternal(String(targetUrl).trim());
+  return { success: true };
+});
+
+// Modern Registry Report Exports: PDF (native printToPDF), Word (.docx), Excel (.xlsx)
+function escapeReportHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildPdfReportHtml(rows, summary) {
+  const generated = escapeReportHtml(summary.generated_at || new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }));
+  const bodyRows = rows.map((r, i) => {
+    const status = String(r.status || 'EXPIRED').toUpperCase();
+    const badgeCls = status === 'ACTIVE' ? 'st-active' : (status === 'PENDING' ? 'st-pending' : 'st-expired');
+    const altTxt = (r.max_altitude_ft !== null && r.max_altitude_ft !== undefined && r.max_altitude_ft !== '' && r.max_altitude_ft !== 'No data')
+      ? `${escapeReportHtml(r.max_altitude_ft)} ft`
+      : '<span class="muted">No data</span>';
+    return `
+      <tr>
+        <td class="num">${i + 1}</td>
+        <td class="mono bold">${escapeReportHtml(r.permit_id || '-')}</td>
+        <td class="bold">${escapeReportHtml(r.operator_name || '-')}</td>
+        <td>${escapeReportHtml(r.location || '-')}</td>
+        <td>${escapeReportHtml(r.province || '-')}</td>
+        <td class="num nowrap">${escapeReportHtml(r.date_start || '-')}<br><span class="muted">s/d ${escapeReportHtml(r.date_end || '-')}</span></td>
+        <td class="num nowrap">${altTxt}</td>
+        <td class="center"><span class="badge ${badgeCls}">${escapeReportHtml(status)}</span></td>
+        <td class="center">${r.has_polygon ? 'Ya' : 'Tidak'}</td>
+        <td class="small"><div><strong>P:</strong> ${escapeReportHtml(r.pilots || '-')}</div><div><strong>R:</strong> ${escapeReportHtml(r.puta_registry || '-')}</div></td>
+      </tr>`;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; font-size: 8.5pt; }
+  .banner { display: flex; background: #0f172a; color: #fff; margin-bottom: 10px; border: 2px solid #0f172a; }
+  .banner-l { flex: 1; padding: 12px 16px; }
+  .banner-r { width: 220px; background: #2554d9; padding: 12px 16px; text-align: right; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font-size: 6.8pt; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+  .title { font-size: 13pt; font-weight: 800; margin: 2px 0; }
+  .sub { font-size: 8pt; color: #e2e8f0; }
+  .date-lbl { font-size: 6.5pt; letter-spacing: 0.08em; color: #dbeafe; font-weight: 700; }
+  .date-val { font-size: 9pt; font-weight: 800; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); border: 2px solid #0f172a; margin-bottom: 12px; background: #f8fafc; }
+  .kpi { padding: 7px 10px; border-right: 1px solid #cbd5e1; }
+  .kpi:last-child { border-right: none; }
+  .kpi-lbl { font-size: 6.5pt; font-weight: 700; color: #64748b; text-transform: uppercase; }
+  .kpi-val { font-size: 13pt; font-weight: 800; margin-top: 1px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th { background: #0f172a; color: #fff; font-size: 7pt; text-transform: uppercase; letter-spacing: 0.03em; padding: 6px 5px; text-align: left; }
+  td { padding: 5px; border-bottom: 1px solid #cbd5e1; vertical-align: top; font-size: 7pt; line-height: 1.25; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  .mono { font-family: Consolas, monospace; font-size: 6.5pt; }
+  .bold { font-weight: 700; }
+  .num { font-variant-numeric: tabular-nums; }
+  .nowrap { white-space: nowrap; }
+  .center { text-align: center; }
+  .small { font-size: 6.4pt; }
+  .muted { color: #64748b; }
+  .badge { display: inline-block; padding: 2px 5px; font-size: 6.2pt; font-weight: 800; }
+  .st-active { background: #dcfce7; color: #166534; }
+  .st-pending { background: #fef3c7; color: #92400e; }
+  .st-expired { background: #e2e8f0; color: #334155; }
+  .footer { margin-top: 8px; font-size: 6.5pt; color: #64748b; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="banner-l">
+      <div class="kicker">Kementerian Perhubungan / Ditjen Perhubungan Udara</div>
+      <div class="title">LAPORAN REKAPITULASI PERIZINAN OPERASI PUTA</div>
+      <div class="sub">Kantor Otoritas Bandar Udara Wilayah VI - Padang</div>
+    </div>
+    <div class="banner-r">
+      <div class="date-lbl">TANGGAL CETAK</div>
+      <div class="date-val">${generated}</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Total Izin</div><div class="kpi-val">${summary.total ?? rows.length}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Aktif</div><div class="kpi-val" style="color:#166534">${summary.active ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Pending</div><div class="kpi-val" style="color:#92400e">${summary.pending ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Selesai</div><div class="kpi-val" style="color:#475569">${summary.expired ?? 0}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Poligon Resmi</div><div class="kpi-val" style="color:#2554d9">${summary.with_polygon ?? 0}</div></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24px">No</th>
+        <th style="width:128px">No. Izin (Permit ID)</th>
+        <th style="width:118px">Operator</th>
+        <th style="width:102px">Lokasi</th>
+        <th style="width:74px">Provinsi</th>
+        <th style="width:76px">Periode</th>
+        <th style="width:48px">Ceiling</th>
+        <th style="width:52px" class="center">Status</th>
+        <th style="width:40px" class="center">Poligon</th>
+        <th>Pilot / Registrasi PUTA</th>
+      </tr>
+    </thead>
+    <tbody>${bodyRows}</tbody>
+  </table>
+  <div class="footer">PUTA-Monitor • OBU Wilayah VI Padang</div>
+</body>
+</html>`;
+}
+
+ipcMain.handle('export-registry-report', async (event, format, rows, summary) => {
+  const fmt = String(format || '').toLowerCase();
+  if (!['pdf', 'docx', 'xlsx'].includes(fmt)) {
+    return { success: false, error: `Unsupported format: ${fmt}` };
+  }
+  const now = new Date();
+  const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const prefix = (summary && summary.prefix) ? String(summary.prefix).replace(/[^a-zA-Z0-9_-]/g, '_') : 'Data_Perizinan_PUTA_OBU_VI';
+  const filters = {
+    pdf: [{ name: 'PDF Report', extensions: ['pdf'] }],
+    docx: [{ name: 'Word Document', extensions: ['docx'] }],
+    xlsx: [{ name: 'Excel Workbook', extensions: ['xlsx'] }]
+  };
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    title: `Export PUTA Report (${fmt.toUpperCase()})`,
+    defaultPath: `${prefix}_${dateTag}.${fmt}`,
+    filters: filters[fmt]
+  });
+  if (canceled || !filePath) return { canceled: true };
+
+  if (fmt === 'pdf') {
+    let win = null;
+    try {
+      const html = buildPdfReportHtml(rows || [], summary || {});
+      win = new BrowserWindow({ show: false, webPreferences: { offscreen: false, nodeIntegration: false, contextIsolation: true } });
+      await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      const pdfBuf = await win.webContents.printToPDF({ landscape: true, pageSize: 'A4', printBackground: true });
+      fs.writeFileSync(filePath, pdfBuf);
+      return { success: true, filePath };
+    } catch (err) {
+      return { success: false, error: err.message || String(err) };
+    } finally {
+      if (win && !win.isDestroyed()) win.close();
+    }
+  }
+
+  // DOCX / XLSX via Python helper (python-docx / openpyxl)
+  const os = require('os');
+  const tmpJson = path.join(os.tmpdir(), `puta_export_${Date.now()}.json`);
+  try {
+    fs.writeFileSync(tmpJson, JSON.stringify({ rows: rows || [], summary: summary || {} }), 'utf8');
+    const res = await runPythonJson(path.join(__dirname, 'export_reports.py'), [fmt, tmpJson, filePath], { timeout: 60000 });
+    return res;
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  } finally {
+    try { if (fs.existsSync(tmpJson)) fs.unlinkSync(tmpJson); } catch (_) {}
+  }
+});
+
+function buildAnalyticsPdfHtml(payload) {
+  const s = payload.summary || {};
+  const monthly = payload.monthly || [];
+  const yearly = payload.yearly || [];
+  const charts = payload.charts || {};
+  const generated = escapeReportHtml(s.generated_at || '');
+  const selYr = escapeReportHtml(s.selected_year || '2026');
+
+  const yearlyRows = yearly.map((y) => `
+    <tr>
+      <td class="bold">Tahun ${escapeReportHtml(y.year)}</td>
+      <td class="num bold">${y.total} Dokumen</td>
+      <td class="num">${y.active}</td>
+      <td class="num">${y.expired}</td>
+      <td class="num">${y.with_polygon} (${y.polygon_pct}%)</td>
+      <td class="num">${y.high_alt}</td>
+      <td class="num">${y.pilots} Personel</td>
+    </tr>`).join('');
+
+  const monthlyRows = monthly.map((m) => `
+    <tr>
+      <td class="bold">${escapeReportHtml(m.month)}</td>
+      <td class="num">${m.total}</td>
+      <td class="num">${m.with_polygon}</td>
+      <td class="num">${m.pct}%</td>
+    </tr>`).join('');
+
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; font-size: 8.5pt; }
+  .banner { display: flex; background: #0f172a; color: #fff; margin-bottom: 10px; border: 2px solid #0f172a; }
+  .banner-l { flex: 1; padding: 12px 16px; }
+  .banner-r { width: 220px; background: #2554d9; padding: 12px 16px; text-align: right; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font-size: 6.8pt; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+  .title { font-size: 13pt; font-weight: 800; margin: 2px 0; }
+  .sub { font-size: 8pt; color: #e2e8f0; }
+  .date-lbl { font-size: 6.5pt; letter-spacing: 0.08em; color: #dbeafe; font-weight: 700; }
+  .date-val { font-size: 9pt; font-weight: 800; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid #0f172a; margin-bottom: 12px; background: #f8fafc; }
+  .kpi { padding: 7px 10px; border-right: 1px solid #cbd5e1; }
+  .kpi:last-child { border-right: none; }
+  .kpi-lbl { font-size: 6.5pt; font-weight: 700; color: #64748b; text-transform: uppercase; }
+  .kpi-val { font-size: 13pt; font-weight: 800; margin-top: 1px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .card { border: 2px solid #0f172a; padding: 8px 10px; background: #fff; page-break-inside: avoid; }
+  .card-title { font-size: 8pt; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; color: #0f172a; }
+  .card img { width: 100%; height: auto; max-height: 210px; object-fit: contain; display: block; }
+  .tables { display: grid; grid-template-columns: 1.55fr 1fr; gap: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #0f172a; color: #fff; font-size: 6.8pt; text-transform: uppercase; padding: 5px; text-align: left; }
+  td { padding: 4px 5px; border-bottom: 1px solid #cbd5e1; font-size: 7pt; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  .bold { font-weight: 700; }
+  .num { font-variant-numeric: tabular-nums; }
+  .footer { margin-top: 8px; font-size: 6.5pt; color: #64748b; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="banner-l">
+      <div class="kicker">Kementerian Perhubungan / Ditjen Perhubungan Udara</div>
+      <div class="title">LAPORAN ANALYTICS &amp; TREN PENGAWASAN PUTA</div>
+      <div class="sub">Kantor Otoritas Bandar Udara Wilayah VI - Padang (${selYr})</div>
+    </div>
+    <div class="banner-r">
+      <div class="date-lbl">TANGGAL CETAK</div>
+      <div class="date-val">${generated}</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-lbl">Tahun Terdata</div><div class="kpi-val">${escapeReportHtml(s.years_label || '3 Tahun')}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Akumulasi Izin</div><div class="kpi-val">${s.total_permits ?? 0} Dokumen</div></div>
+    <div class="kpi"><div class="kpi-lbl">Operator Unik</div><div class="kpi-val">${s.unique_operators ?? 0} Instansi</div></div>
+    <div class="kpi"><div class="kpi-lbl">Rata-rata Pilot / Izin</div><div class="kpi-val" style="color:#2554d9">${escapeReportHtml(s.avg_pilots || '0.0')} Pilot</div></div>
+  </div>
+  <div class="charts">
+    <div class="card">
+      <div class="card-title">Tren Bulanan Penerbitan Izin (${selYr})</div>
+      ${charts.monthly_png ? `<img src="${charts.monthly_png}" alt="Monthly Chart">` : '<p>Chart unavailable</p>'}
+    </div>
+    <div class="card">
+      <div class="card-title">Tren Pertahun &amp; Kepatuhan Geospasial (2024–2026)</div>
+      ${charts.yearly_png ? `<img src="${charts.yearly_png}" alt="Yearly Chart">` : '<p>Chart unavailable</p>'}
+    </div>
+  </div>
+  <div class="tables">
+    <div class="card">
+      <div class="card-title">Rekapitulasi Tahunan</div>
+      <table>
+        <thead><tr><th>Tahun</th><th>Total Izin</th><th>Aktif</th><th>Selesai</th><th>Poligon/NOTAM</th><th>&gt;400 ft</th><th>Pilot RPC</th></tr></thead>
+        <tbody>${yearlyRows}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Rincian Bulanan (${selYr})</div>
+      <table>
+        <thead><tr><th>Bulan</th><th>Total</th><th>Poligon</th><th>Rasio</th></tr></thead>
+        <tbody>${monthlyRows}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="footer">PUTA-Monitor • OBU Wilayah VI Padang</div>
+</body>
+</html>`;
+}
+
+ipcMain.handle('export-analytics-report', async (event, format, payload) => {
+  const fmt = String(format || '').toLowerCase();
+  if (!['pdf', 'docx', 'xlsx'].includes(fmt)) {
+    return { success: false, error: `Unsupported format: ${fmt}` };
+  }
+  const now = new Date();
+  const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const filters = {
+    pdf: [{ name: 'PDF Report', extensions: ['pdf'] }],
+    docx: [{ name: 'Word Document', extensions: ['docx'] }],
+    xlsx: [{ name: 'Excel Workbook', extensions: ['xlsx'] }]
+  };
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    title: `Export PUTA Analytics (${fmt.toUpperCase()})`,
+    defaultPath: `Analytics_Rekap_PUTA_OBU_VI_${dateTag}.${fmt}`,
+    filters: filters[fmt]
+  });
+  if (canceled || !filePath) return { canceled: true };
+
+  if (fmt === 'pdf') {
+    let win = null;
+    try {
+      const html = buildAnalyticsPdfHtml(payload || {});
+      win = new BrowserWindow({ show: false, webPreferences: { offscreen: false, nodeIntegration: false, contextIsolation: true } });
+      await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      const pdfBuf = await win.webContents.printToPDF({ landscape: true, pageSize: 'A4', printBackground: true });
+      fs.writeFileSync(filePath, pdfBuf);
+      return { success: true, filePath };
+    } catch (err) {
+      return { success: false, error: err.message || String(err) };
+    } finally {
+      if (win && !win.isDestroyed()) win.close();
+    }
+  }
+
+  const os = require('os');
+  const tmpJson = path.join(os.tmpdir(), `puta_analytics_${Date.now()}.json`);
+  try {
+    fs.writeFileSync(tmpJson, JSON.stringify(payload || {}), 'utf8');
+    return await runPythonJson(path.join(__dirname, 'export_reports.py'), [`analytics_${fmt}`, tmpJson, filePath], { timeout: 60000 });
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
+  } finally {
+    try { if (fs.existsSync(tmpJson)) fs.unlinkSync(tmpJson); } catch (_) {}
+  }
 });
 
 // IPC Handler to convert ULG (PX4 drone log) to CSV/KML/GPX

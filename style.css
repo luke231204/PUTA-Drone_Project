@@ -332,9 +332,11 @@ body {
 .dark #ulg-converter-modal .text-slate-900,
 .dark #author-modal .text-slate-900,
 .dark #kml-converter-modal .text-slate-900,
+.dark #add-permit-modal .text-slate-900,
 .dark #regulations-modal .text-slate-700,
 .dark #ulg-converter-modal .text-slate-700,
-.dark #author-modal .text-slate-700 {
+.dark #author-modal .text-slate-700,
+.dark #add-permit-modal .text-slate-700 {
   color: var(--color-ink) !important;
 }
 
@@ -345,27 +347,32 @@ body {
 .dark #author-modal .text-slate-600,
 .dark #author-modal .text-slate-500,
 .dark #kml-converter-modal .text-slate-600,
-.dark #kml-converter-modal .text-slate-500 {
+.dark #kml-converter-modal .text-slate-500,
+.dark #add-permit-modal .text-slate-600,
+.dark #add-permit-modal .text-slate-500 {
   color: var(--color-muted) !important;
 }
 
 .dark #regulations-modal .border-slate-900,
 .dark #ulg-converter-modal .border-slate-900,
 .dark #author-modal .border-slate-900,
-.dark #kml-converter-modal .border-slate-900 {
+.dark #kml-converter-modal .border-slate-900,
+.dark #add-permit-modal .border-slate-900 {
   border-color: var(--color-rule) !important;
 }
 
 .dark #regulations-modal .text-blue-700,
 .dark #ulg-converter-modal .text-blue-700,
-.dark #author-modal .text-blue-700 {
+.dark #author-modal .text-blue-700,
+.dark #add-permit-modal .text-blue-700 {
   color: var(--color-accent) !important;
 }
 
 .dark #regulations-modal .bg-slate-900,
 .dark #ulg-converter-modal .bg-slate-900,
 .dark #author-modal .bg-slate-900,
-.dark #kml-converter-modal .bg-slate-900 {
+.dark #kml-converter-modal .bg-slate-900,
+.dark #add-permit-modal .bg-slate-900 {
   background-color: var(--color-accent) !important;
   color: var(--color-accent-ink) !important;
   border-color: var(--color-accent) !important;
@@ -378,7 +385,8 @@ body {
 .dark #regulations-modal .bg-slate-100,
 .dark #ulg-converter-modal .bg-slate-100,
 .dark #author-modal .bg-slate-100,
-.dark #kml-converter-modal .bg-slate-100 {
+.dark #kml-converter-modal .bg-slate-100,
+.dark #add-permit-modal .bg-slate-100 {
   background-color: var(--color-paper-2) !important;
 }
 
@@ -1023,17 +1031,7 @@ body {
   border-right: 1px solid rgba(226, 232, 240, 0.9) !important;
 }
 
-/* Compact Search Input & Filter Pills */
-#search-input {
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-  padding-left: 34px !important;
-  font-size: 12px !important;
-  border-radius: 8px !important;
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
-}
-
+/* GIS Sidebar Search Unroll & Filter Tabs */
 #app-workspace-container aside [class*="bg-[#e8eee5]"],
 #app-workspace-container aside [class*="bg-[#f5f6f4]"] {
   background: #f1f5f9 !important;
@@ -1290,8 +1288,8 @@ html.dark #inspector-panel {
   color: var(--color-ink) !important;
 }
 html.dark #search-input {
-  background-color: var(--color-paper) !important;
-  border-color: var(--color-ink-rule) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
   color: var(--color-ink) !important;
 }
 html.dark #search-input::placeholder {

@@ -299,7 +299,7 @@
     if (typeof showToast === 'function') {
       const labels = {
         v3: 'V3 (Aviation Sky)',
-        v2: 'V2 (Mission Control)',
+        v2: 'V2 (Compact Table)',
         v1: 'V1 (Klasik)'
       };
       showToast(`Mode tampilan dashboard diubah ke ${labels[mode]}`, 'info');
@@ -519,7 +519,7 @@
             <td class="font-bold text-slate-900">${escapeHtml(p.operator_name)}</td>
             <td>${escapeHtml(p.location)}</td>
             <td class="tabular-nums text-[11px]">${escapeHtml(p.date_start)} / ${escapeHtml(p.date_end)}</td>
-            <td class="tabular-nums font-semibold">${escapeHtml(p.max_altitude_ft || 400)} ft</td>
+            <td class="tabular-nums font-semibold">${p.max_altitude_ft ? `${escapeHtml(p.max_altitude_ft)} ft` : '<span class="text-slate-400 font-normal">No data</span>'}</td>
             <td>${stPill}</td>
             <td class="text-right">
               <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1 bg-slate-900 text-white text-[11px] font-bold hover:bg-blue-700 cursor-pointer">Peta</button>
@@ -702,7 +702,7 @@
             <div class="text-[10px] text-slate-500">${escapeHtml(p.time_start || '07:00')} – ${escapeHtml(p.time_end || '17:00')}</div>
           </td>
           <td>
-            <div class="font-bold tabular-nums ${(Number(p.max_altitude_ft) || 400) > 400 ? 'text-blue-600' : 'text-slate-800'}">${escapeHtml(p.max_altitude_ft || 400)} ft</div>
+            <div class="font-bold tabular-nums ${Number(p.max_altitude_ft) > 400 ? 'text-blue-600' : (p.max_altitude_ft ? 'text-slate-800' : 'text-slate-400 font-normal')}">${p.max_altitude_ft ? `${escapeHtml(p.max_altitude_ft)} ft` : 'No data'}</div>
             <div class="mt-0.5">${geoBadge}</div>
           </td>
           <td>
@@ -710,42 +710,226 @@
             <div class="text-[10px] font-mono text-slate-500 max-w-[140px] truncate" title="${escapeHtml(regs.join(', '))}">${escapeHtml(regs[0] || '-')}${regs.length > 1 ? ` +${regs.length - 1}` : ''}</div>
           </td>
           <td>${stBadge}</td>
-          <td class="text-right whitespace-nowrap space-x-1">
-            <button type="button" data-kobu-pdf-id="${escapeHtml(p.permit_id)}" class="px-2 py-1 border border-slate-900 hover:bg-slate-200 text-[11px] font-semibold cursor-pointer" title="Buka Dokumen Surat Izin PDF">PDF</button>
-            <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1 bg-slate-900 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer" title="Inspeksi Poligon & Koridor 3D di Peta">Peta</button>
+          <td class="text-right whitespace-nowrap">
+            <div class="wf-swipe-actions" data-swipe-row="${escapeHtml(p.permit_id)}">
+              <button type="button" class="wf-swipe-reveal" data-kobu-delete-id="${escapeHtml(p.permit_id)}" title="Hapus izin dari database">Hapus</button>
+              <div class="wf-swipe-front">
+                <button type="button" data-kobu-pdf-id="${escapeHtml(p.permit_id)}" class="px-2 py-1 border border-slate-900 hover:bg-slate-200 text-[11px] font-semibold cursor-pointer" title="Buka Dokumen Surat Izin PDF">PDF</button>
+                <button type="button" data-kobu-inspect-id="${escapeHtml(p.permit_id)}" class="px-2.5 py-1 bg-slate-900 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer" title="Inspeksi Poligon & Koridor 3D di Peta">Peta</button>
+                <button type="button" data-kobu-swipe-toggle="${escapeHtml(p.permit_id)}" class="px-1.5 py-1 border border-slate-300 hover:border-red-600 hover:text-red-600 text-slate-500 text-[11px] font-bold cursor-pointer" aria-label="Tampilkan opsi hapus" title="Geser kiri atau klik untuk hapus">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </td>
         </tr>`;
     }).join('');
   };
 
-  // Export CSV Utility
-  window.exportRegistryCsv = function () {
+  // Export Registry helpers (PDF / Word / Excel / Fixed CSV)
+  function collectRegistryExportData() {
     const all = getPermitsList();
-    const headers = ['Permit_ID', 'Operator', 'Location', 'Province', 'Year', 'Date_Start', 'Date_End', 'Max_Alt_Ft', 'Status', 'Has_Polygon', 'Pilots', 'PUTA_Registry'];
-    const rows = all.map((p) => [
-      p.permit_id,
-      p.operator_name,
-      p.location,
-      classifyProvince(p.location),
-      p.year,
-      p.date_start,
-      p.date_end,
-      p.max_altitude_ft || 400,
-      statusOf(p),
-      hasOfficialPolygon(p) ? 'YES' : 'NO',
-      (p.pilot_name || []).join('; '),
-      (p.puta_registry || []).join('; ')
+    let active = 0, pending = 0, expired = 0, withPolygon = 0;
+    const rows = all.map((p) => {
+      const st = statusOf(p);
+      if (st === 'ACTIVE') active++;
+      else if (st === 'PENDING') pending++;
+      else expired++;
+      const hasPoly = hasOfficialPolygon(p);
+      if (hasPoly) withPolygon++;
+      return {
+        permit_id: p.permit_id || '',
+        operator_name: p.operator_name || '',
+        location: p.location || '',
+        province: classifyProvince(p.location),
+        year: p.year || '',
+        date_start: p.date_start || '',
+        date_end: p.date_end || '',
+        max_altitude_ft: (p.max_altitude_ft === null || p.max_altitude_ft === undefined || p.max_altitude_ft === '') ? 'No data' : p.max_altitude_ft,
+        status: st,
+        has_polygon: hasPoly,
+        notam_reference: p.notam_reference || '',
+        pilots: (p.pilot_name || []).join('; '),
+        puta_registry: (p.puta_registry || []).join('; ')
+      };
+    });
+    const summary = {
+      total: rows.length,
+      active,
+      pending,
+      expired,
+      with_polygon: withPolygon,
+      generated_at: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+    };
+    return { rows, summary };
+  }
+
+  window.exportRegistryFormat = async function (format, source = 'registry') {
+    document.querySelectorAll('#registry-export-popover, #analytics-export-popover').forEach((p) => p.classList.remove('is-open'));
+    document.querySelectorAll('#btn-registry-export, #btn-analytics-export').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (!window.api || !window.api.exportRegistryReport) {
+      if (typeof showToast === 'function') showToast('Restart Electron untuk mengaktifkan ekspor ' + format.toUpperCase(), 'warning');
+      return;
+    }
+    const { rows, summary } = collectRegistryExportData();
+    summary.prefix = source === 'analytics' ? 'Analytics_Rekap_PUTA_OBU_VI' : 'Data_Perizinan_PUTA_OBU_VI';
+    try {
+      const res = await window.api.exportRegistryReport(format, rows, summary);
+      if (res && res.canceled) return;
+      if (res && res.success) {
+        if (typeof showToast === 'function') showToast(`Berhasil diekspor: ${res.filePath}`, 'success');
+      } else {
+        if (typeof showToast === 'function') showToast(`Ekspor ${format.toUpperCase()} gagal: ${(res && res.error) || 'Unknown error'}`, 'error');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') showToast(`Ekspor ${format.toUpperCase()} gagal: ${err.message || err}`, 'error');
+    }
+  };
+
+  window.exportRegistryCsv = function (source = 'registry') {
+    document.querySelectorAll('#registry-export-popover, #analytics-export-popover').forEach((p) => p.classList.remove('is-open'));
+    document.querySelectorAll('#btn-registry-export, #btn-analytics-export').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    const { rows } = collectRegistryExportData();
+    const prefix = source === 'analytics' ? 'Analytics_Rekap_PUTA_OBU_VI' : 'Data_Perizinan_PUTA_OBU_VI';
+    const headers = ['Permit_ID', 'Operator', 'Location', 'Province', 'Year', 'Date_Start', 'Date_End', 'Max_Alt_Ft', 'Status', 'Has_Polygon', 'NOTAM_Ref', 'Pilots', 'PUTA_Registry'];
+    const csvRows = rows.map((r) => [
+      r.permit_id, r.operator_name, r.location, r.province, r.year, r.date_start, r.date_end,
+      r.max_altitude_ft, r.status, r.has_polygon ? 'YES' : 'NO', r.notam_reference, r.pilots, r.puta_registry
     ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
 
-    const csv = [headers.join(','), ...rows].join('\n');
+    // BOM + sep=, tells Excel on Indonesian/European locales to split columns cleanly
+    const csv = '\uFEFFsep=,\r\n' + [headers.join(','), ...csvRows].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Rekap_Perizinan_PUTA_OBU_VI_${new Date().toISOString().slice(0, 10)}.csv`;
+    const now = new Date();
+    const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    a.download = `${prefix}_${dateTag}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     if (typeof showToast === 'function') showToast('Berhasil mengunduh data CSV perizinan PUTA', 'success');
+  };
+
+  // Dedicated Analytics & Tren export (charts + KPIs + yearly & monthly tables)
+  function collectAnalyticsExportData() {
+    const all = getPermitsList();
+    const selYr = document.getElementById('analytics-monthly-year')?.value || '2026';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const mTotal = Array(12).fill(0);
+    const mPoly = Array(12).fill(0);
+
+    all.forEach((p) => {
+      if (selYr !== 'All' && String(p.year) !== String(selYr)) return;
+      const dStr = p.date_start || '';
+      const mIdx = Number(dStr.slice(5, 7)) - 1;
+      if (mIdx >= 0 && mIdx < 12) {
+        mTotal[mIdx]++;
+        if (hasOfficialPolygon(p)) mPoly[mIdx]++;
+      }
+    });
+
+    const monthly = months.map((label, i) => ({
+      month: label,
+      total: mTotal[i],
+      with_polygon: mPoly[i],
+      pct: mTotal[i] ? Math.round((mPoly[i] / mTotal[i]) * 100) : 0
+    }));
+
+    const years = ['2024', '2025', '2026'];
+    const yearly = years.map((yr) => {
+      const items = all.filter((p) => String(p.year) === yr);
+      let act = 0, exp = 0, poly = 0, high = 0, pilots = 0;
+      items.forEach((p) => {
+        if (statusOf(p) === 'ACTIVE') act++; else exp++;
+        if (hasOfficialPolygon(p)) poly++;
+        if (p.max_altitude_ft != null && p.max_altitude_ft !== '' && Number(p.max_altitude_ft) > 400) high++;
+        pilots += (p.pilot_name || []).length;
+      });
+      return {
+        year: yr,
+        total: items.length,
+        active: act,
+        expired: exp,
+        with_polygon: poly,
+        polygon_pct: items.length ? Math.round((poly / items.length) * 100) : 0,
+        high_alt: high,
+        pilots
+      };
+    });
+
+    const uniqueOps = new Set(all.map((p) => (p.operator_name || '').toLowerCase())).size;
+    const totalPilots = all.reduce((s, p) => s + ((p.pilot_name || []).length), 0);
+    const avgRatio = all.length ? (totalPilots / all.length).toFixed(1) : '0.0';
+
+    const monthlyCanvas = document.getElementById('chart-analytics-monthly');
+    const yearlyCanvas = document.getElementById('chart-analytics-yearly');
+
+    return {
+      summary: {
+        selected_year: selYr === 'All' ? '2024–2026' : `Tahun ${selYr}`,
+        years_label: `${years.length} Tahun (2024–2026)`,
+        total_permits: all.length,
+        unique_operators: uniqueOps,
+        avg_pilots: avgRatio,
+        generated_at: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+      },
+      monthly,
+      yearly,
+      charts: {
+        monthly_png: monthlyCanvas ? monthlyCanvas.toDataURL('image/png') : '',
+        yearly_png: yearlyCanvas ? yearlyCanvas.toDataURL('image/png') : ''
+      }
+    };
+  }
+
+  window.exportAnalyticsFormat = async function (format) {
+    document.querySelectorAll('#registry-export-popover, #analytics-export-popover').forEach((p) => p.classList.remove('is-open'));
+    document.querySelectorAll('#btn-registry-export, #btn-analytics-export').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (!window.api || !window.api.exportAnalyticsReport) {
+      if (typeof showToast === 'function') showToast('Restart Electron untuk mengaktifkan ekspor analytics ' + format.toUpperCase(), 'warning');
+      return;
+    }
+    try {
+      const payload = collectAnalyticsExportData();
+      const res = await window.api.exportAnalyticsReport(format, payload);
+      if (res && res.canceled) return;
+      if (res && res.success) {
+        if (typeof showToast === 'function') showToast(`Analytics diekspor: ${res.filePath}`, 'success');
+      } else {
+        if (typeof showToast === 'function') showToast(`Ekspor analytics gagal: ${(res && res.error) || 'Unknown error'}`, 'error');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') showToast(`Ekspor analytics gagal: ${err.message || err}`, 'error');
+    }
+  };
+
+  window.exportAnalyticsCsv = function () {
+    document.querySelectorAll('#registry-export-popover, #analytics-export-popover').forEach((p) => p.classList.remove('is-open'));
+    document.querySelectorAll('#btn-registry-export, #btn-analytics-export').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    const data = collectAnalyticsExportData();
+    const lines = [
+      'RINGKASAN TAHUNAN (2024-2026)',
+      'Tahun,Total_Izin,Aktif,Selesai,Poligon_NOTAM,Persen_Poligon,Otorisasi_Gt_400ft,Total_Pilot',
+      ...data.yearly.map((y) => [y.year, y.total, y.active, y.expired, y.with_polygon, `${y.polygon_pct}%`, y.high_alt, y.pilots].join(',')),
+      '',
+      `TREN BULANAN (${data.summary.selected_year})`,
+      'Bulan,Total_Izin,Terverifikasi_Poligon_NOTAM,Persen',
+      ...data.monthly.map((m) => [m.month, m.total, m.with_polygon, `${m.pct}%`].join(','))
+    ];
+    const csv = '\uFEFFsep=,\r\n' + lines.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const now = new Date();
+    const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    a.download = `Analytics_Rekap_PUTA_OBU_VI_${dateTag}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    if (typeof showToast === 'function') showToast('Berhasil mengunduh rekapitulasi Analytics (CSV)', 'success');
   };
 
   // ── Infographic Page & 4 Visual Charts + PNG Export ────────────────────────
@@ -778,7 +962,7 @@
     const byRegion = {};
     const byOperator = {};
     const opLabels = {};
-    let altStandard = 0, altMid = 0, altHigh = 0;
+    let altStandard = 0, altMid = 0, altHigh = 0, altUnknown = 0;
     let srcNotam = 0, srcDnp = 0, srcCircle = 0;
 
     filtered.forEach((p) => {
@@ -803,8 +987,10 @@
         opLabels[opKey] = rawOp;
       }
 
-      const alt = Number(p.max_altitude_ft) || 400;
-      if (alt <= 400) altStandard++;
+      const rawAlt = p.max_altitude_ft;
+      const alt = (rawAlt === null || rawAlt === undefined || rawAlt === '') ? null : Number(rawAlt);
+      if (alt === null || isNaN(alt) || alt <= 0) altUnknown++;
+      else if (alt <= 400) altStandard++;
       else if (alt <= 700) altMid++;
       else altHigh++;
     });
@@ -884,10 +1070,10 @@
       infoCharts.alt = new Chart(ctx3, {
         type: 'doughnut',
         data: {
-          labels: ['≤ 400 ft (Standar CASR 107)', '401 – 700 ft (Menengah)', '> 700 ft (Otorisasi Tinggi)'],
+          labels: ['≤ 400 ft (Standar CASR 107)', '401 – 700 ft (Menengah)', '> 700 ft (Otorisasi Tinggi)', 'No data / Tidak Tercantum'],
           datasets: [{
-            data: [altStandard, altMid, altHigh],
-            backgroundColor: [wfCobalt, wfAmber, wfError],
+            data: [altStandard, altMid, altHigh, altUnknown],
+            backgroundColor: [wfCobalt, wfAmber, wfError, wfMuted],
             borderWidth: 2,
             borderColor: isDark ? '#0f172a' : '#f1f5f9'
           }]
@@ -937,18 +1123,71 @@
 
   window.exportKobuInfographicPng = async function () {
     const poster = document.getElementById('kobu-infographic-poster');
-    if (!poster || typeof html2canvas === 'undefined') return;
+    if (!poster) return;
+    if (typeof html2canvas === 'undefined') {
+      if (typeof showToast === 'function') showToast('Ekspor gagal: html2canvas tidak tersedia (offline?).', 'error');
+      return;
+    }
+    const isDark = document.documentElement.classList.contains('dark');
+    const filename = `Infographic_PUTA_OBU_VI_${new Date().toISOString().slice(0, 10)}.png`;
     if (typeof showToast === 'function') showToast('Menyiapkan ekspor gambar resolusi tinggi...', 'info');
     try {
-      const canvas = await html2canvas(poster, { scale: 2, useCORS: true });
+      const canvas = await html2canvas(poster, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+        onclone: (clonedDoc) => {
+          // html2canvas 1.4.1 cannot parse oklch(); swap Wayfind tokens to hex in the clone only.
+          const root = clonedDoc.documentElement;
+          const map = isDark
+            ? {
+                '--color-paper': '#0f172a',
+                '--color-paper-2': '#1e293b',
+                '--color-paper-3': '#0b1120',
+                '--color-ink': '#f1f5f9',
+                '--color-ink-2': '#cbd5e1',
+                '--color-muted': '#94a3b8',
+                '--color-rule': '#334155',
+                '--color-ink-rule': '#64748b',
+                '--color-accent': '#5b82ff',
+                '--color-accent-2': '#eab308',
+                '--color-accent-ink': '#ffffff',
+                '--color-error': '#f87171',
+                '--color-success': '#4ade80'
+              }
+            : {
+                '--color-paper': '#f1f5f9',
+                '--color-paper-2': '#e2e8f0',
+                '--color-paper-3': '#ffffff',
+                '--color-ink': '#0f172a',
+                '--color-ink-2': '#334155',
+                '--color-muted': '#475569',
+                '--color-rule': '#cbd5e1',
+                '--color-ink-rule': '#334155',
+                '--color-accent': '#2554d9',
+                '--color-accent-2': '#eab308',
+                '--color-accent-ink': '#ffffff',
+                '--color-error': '#dc2626',
+                '--color-success': '#16a34a'
+              };
+          Object.entries(map).forEach(([k, v]) => root.style.setProperty(k, v));
+          // Strip oklch() from inline styles if any remain
+          clonedDoc.querySelectorAll('#kobu-infographic-poster [style*="oklch"]').forEach((el) => {
+            el.setAttribute('style', el.getAttribute('style').replace(/oklch\([^)]+\)/g, isDark ? '#f1f5f9' : '#0f172a'));
+          });
+        }
+      });
       const url = canvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Infographic_PUTA_OBU_VI_${new Date().toISOString().slice(0, 10)}.png`;
+      a.download = filename;
+      document.body.appendChild(a);
       a.click();
-      if (typeof showToast === 'function') showToast('Infographic berhasil diunduh sebagai PNG!', 'success');
+      a.remove();
+      if (typeof showToast === 'function') showToast(`Tersimpan di folder Downloads: ${filename}`, 'success');
     } catch (e) {
       console.error('Infographic export error:', e);
+      if (typeof showToast === 'function') showToast(`Ekspor PNG gagal: ${e.message || e}`, 'error');
     }
   };
 
@@ -1014,7 +1253,7 @@
       items.forEach((p) => {
         if (statusOf(p) === 'ACTIVE') act++; else exp++;
         if (hasOfficialPolygon(p)) poly++;
-        if ((Number(p.max_altitude_ft) || 400) > 400) high++;
+        if (p.max_altitude_ft != null && p.max_altitude_ft !== '' && Number(p.max_altitude_ft) > 400) high++;
         pilots += (p.pilot_name || []).length;
       });
       return { yr, total: items.length, act, exp, poly, high, pilots };
@@ -1249,6 +1488,9 @@
         subtree: true,
         attributeFilter: ['class', 'aria-selected']
       });
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => syncGlidingTabs(wrap)).observe(wrap);
+      }
     });
 
     // Mobile/Narrow-window Sidebar Drawer
@@ -1275,6 +1517,34 @@
         const nav = btn.getAttribute('data-kobu-nav');
         closeMobileDrawer();
         window.switchKobuView(nav);
+      });
+    });
+
+    // Registry & Analytics Ekspor popover toggles (reuses .kobu-popover-menu)
+    [
+      ['btn-registry-export', 'registry-export-popover'],
+      ['btn-analytics-export', 'analytics-export-popover']
+    ].forEach(([btnId, popId]) => {
+      const exportBtn = document.getElementById(btnId);
+      const exportPop = document.getElementById(popId);
+      if (!exportBtn || !exportPop) return;
+      exportBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = exportPop.classList.toggle('is-open');
+        exportBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!exportPop.contains(e.target) && e.target !== exportBtn) {
+          exportPop.classList.remove('is-open');
+          exportBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && exportPop.classList.contains('is-open')) {
+          exportPop.classList.remove('is-open');
+          exportBtn.setAttribute('aria-expanded', 'false');
+          exportBtn.focus();
+        }
       });
     });
 
@@ -1317,6 +1587,37 @@
       globalSearch.addEventListener('blur', () => {
         if (!globalSearch.value.trim()) setSearchOpen(false);
       });
+    }
+
+    // GIS sidebar Search Unroll (reuses .kobu-search-unroll pattern)
+    const gisSearchWrap = document.getElementById('gis-search-unroll-wrap');
+    const gisSearchBtn = document.getElementById('gis-search-unroll-btn');
+    const gisSearchIn = document.getElementById('search-input');
+    const setGisSearchOpen = (open) => {
+      if (!gisSearchWrap) return;
+      gisSearchWrap.classList.toggle('is-open', open);
+      if (gisSearchBtn) gisSearchBtn.setAttribute('aria-expanded', String(open));
+      if (open && gisSearchIn) setTimeout(() => gisSearchIn.focus(), 40);
+    };
+    if (gisSearchBtn && gisSearchIn) {
+      gisSearchBtn.addEventListener('click', () => {
+        const isOpen = gisSearchWrap.classList.contains('is-open');
+        if (!isOpen) setGisSearchOpen(true);
+        else if (!gisSearchIn.value.trim()) setGisSearchOpen(false);
+        else gisSearchIn.focus();
+      });
+      gisSearchIn.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          gisSearchIn.value = '';
+          gisSearchIn.dispatchEvent(new Event('input', { bubbles: true }));
+          setGisSearchOpen(false);
+          gisSearchBtn.focus();
+        }
+      });
+      gisSearchIn.addEventListener('blur', () => {
+        if (!gisSearchIn.value.trim()) setGisSearchOpen(false);
+      });
+      gisSearchIn.addEventListener('focus', () => setGisSearchOpen(true));
     }
 
     // Menu from the Button: Display Mode Popover
@@ -1450,6 +1751,96 @@
       const pdfBtn = e.target.closest('[data-kobu-pdf-id]');
       if (pdfBtn) {
         window.openKobuPermitPdf(pdfBtn.getAttribute('data-kobu-pdf-id'));
+        return;
+      }
+      const swipeToggle = e.target.closest('[data-kobu-swipe-toggle]');
+      if (swipeToggle) {
+        const wrap = swipeToggle.closest('.wf-swipe-actions');
+        if (wrap) {
+          const willOpen = !wrap.classList.contains('is-swiped');
+          document.querySelectorAll('.wf-swipe-actions.is-swiped').forEach((el) => {
+            if (el !== wrap) el.classList.remove('is-swiped');
+          });
+          wrap.classList.toggle('is-swiped', willOpen);
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-kobu-delete-id]');
+      if (delBtn) {
+        const permitId = delBtn.getAttribute('data-kobu-delete-id');
+        const tr = delBtn.closest('tr');
+        delBtn.disabled = true;
+        if (tr) tr.classList.add('wf-row-collapsing');
+        setTimeout(async () => {
+          try {
+            if (!window.api || !window.api.deletePermit) {
+              if (typeof showToast === 'function') showToast('Restart Electron untuk mengaktifkan hapus izin.', 'warning');
+              if (tr) tr.classList.remove('wf-row-collapsing');
+              delBtn.disabled = false;
+              return;
+            }
+            const res = await window.api.deletePermit(permitId);
+            if (res && res.success) {
+              // Keep in-memory arrays in sync with permits.json
+              if (Array.isArray(window.permits)) {
+                const idx = window.permits.findIndex((p) => String(p.permit_id) === String(permitId));
+                if (idx >= 0) window.permits.splice(idx, 1);
+              }
+              if (typeof permits !== 'undefined' && Array.isArray(permits)) {
+                const idx2 = permits.findIndex((p) => String(p.permit_id) === String(permitId));
+                if (idx2 >= 0) permits.splice(idx2, 1);
+              }
+              if (res.syncError) {
+                if (typeof showToast === 'function') showToast(`Dihapus lokal (${permitId}). Cloud warning: ${res.syncError}`, 'warning');
+              } else {
+                if (typeof showToast === 'function') showToast(`Izin ${permitId} dihapus (file PDF tetap tersimpan).`, 'success');
+              }
+              window.renderKobuRegistryTable();
+              if (typeof updateKobuStats === 'function') updateKobuStats();
+            } else {
+              if (tr) tr.classList.remove('wf-row-collapsing');
+              delBtn.disabled = false;
+              if (typeof showToast === 'function') showToast(`Gagal menghapus: ${(res && res.error) || 'Unknown error'}`, 'error');
+            }
+          } catch (err) {
+            if (tr) tr.classList.remove('wf-row-collapsing');
+            delBtn.disabled = false;
+            if (typeof showToast === 'function') showToast(`Gagal menghapus: ${err.message || err}`, 'error');
+          }
+        }, 230);
+        return;
+      }
+      // Click outside closes any open swipe row
+      if (!e.target.closest('.wf-swipe-actions')) {
+        document.querySelectorAll('.wf-swipe-actions.is-swiped').forEach((el) => el.classList.remove('is-swiped'));
+      }
+    });
+
+    // Touch / pointer swipe-left gesture on Registry action tray
+    let swipeStartX = 0;
+    let swipeTarget = null;
+    document.addEventListener('pointerdown', (e) => {
+      const front = e.target.closest('.wf-swipe-front');
+      if (!front) return;
+      swipeStartX = e.clientX;
+      swipeTarget = front.closest('.wf-swipe-actions');
+    });
+    document.addEventListener('pointerup', (e) => {
+      if (!swipeTarget) return;
+      const dx = e.clientX - swipeStartX;
+      if (dx < -28) {
+        document.querySelectorAll('.wf-swipe-actions.is-swiped').forEach((el) => {
+          if (el !== swipeTarget) el.classList.remove('is-swiped');
+        });
+        swipeTarget.classList.add('is-swiped');
+      } else if (dx > 28) {
+        swipeTarget.classList.remove('is-swiped');
+      }
+      swipeTarget = null;
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.wf-swipe-actions.is-swiped').forEach((el) => el.classList.remove('is-swiped'));
       }
     });
 

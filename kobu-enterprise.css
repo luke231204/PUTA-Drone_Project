@@ -184,9 +184,15 @@ body {
   color: oklch(80% 0.008 250) !important;
 }
 
-/* Fix GIS sidebar search icon overlapping placeholder text */
-#search-input {
-  padding-left: 36px !important;
+/* GIS sidebar uses Search Unroll (.kobu-search-unroll-sidebar); no absolute icon overlap */
+.kobu-search-unroll.kobu-search-unroll-sidebar.is-open {
+  width: 100%;
+}
+.kobu-search-unroll.kobu-search-unroll-sidebar input {
+  padding: 0 10px 0 4px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 /* Wayfind cobalt radial gauge (never green) */
@@ -217,6 +223,12 @@ html.dark #permits-list-container > div:hover {
   background-color: var(--color-paper-2) !important;
   color: var(--color-accent) !important;
   border-color: var(--color-accent) !important;
+}
+#kobu-sidebar .sidebar-nav-btn.bg-slate-900 .bg-emerald-50,
+html.dark #kobu-sidebar .sidebar-nav-btn.bg-slate-900 .bg-emerald-50 {
+  background-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+  border-color: var(--color-accent-ink) !important;
 }
 
 #kobu-sidebar #sidebar-user-avatar {
@@ -516,6 +528,8 @@ html.dark #permits-list-container > div:hover {
 /* 5. Gliding Tab Indicator (sharp Wayfind block) */
 .kobu-gliding-tabs {
   position: relative;
+  background: var(--color-paper-2) !important;
+  border-color: var(--color-ink) !important;
 }
 
 .kobu-gliding-pill {
@@ -530,11 +544,180 @@ html.dark #permits-list-container > div:hover {
   z-index: 0;
 }
 
-.kobu-gliding-tabs > button {
+.kobu-gliding-tabs > button,
+html.dark #app-workspace-container aside .kobu-gliding-tabs > button {
   position: relative;
   z-index: 1;
   background: transparent !important;
   box-shadow: none !important;
+  color: var(--color-muted) !important;
+  transition: color 140ms ease;
+}
+
+.kobu-gliding-tabs > button:hover,
+html.dark #app-workspace-container aside .kobu-gliding-tabs > button:hover {
+  color: var(--color-ink) !important;
+}
+
+.kobu-gliding-tabs > button.bg-white,
+.kobu-gliding-tabs > button[aria-selected="true"],
+html.dark #app-workspace-container aside .kobu-gliding-tabs > button.bg-white {
+  color: var(--color-paper) !important;
+}
+
+/* Wayfind Toast Stack (bottom-right, solid square cards, zero blur) */
+.wf-toast-stack {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: min(360px, calc(100vw - 36px));
+  pointer-events: none;
+}
+
+.wf-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-left-width: 5px;
+  border-radius: 0;
+  box-shadow: var(--shadow-card);
+  transform: translateY(12px) scale(0.97);
+  opacity: 0;
+  transition: transform 180ms var(--ease-out), opacity 160ms ease;
+}
+
+.wf-toast.is-visible {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.wf-toast.is-leaving {
+  transform: translateX(18px) scale(0.96);
+  opacity: 0;
+}
+
+.wf-toast--info    { border-left-color: var(--color-accent); }
+.wf-toast--success { border-left-color: var(--color-success); }
+.wf-toast--warning { border-left-color: var(--color-accent-2); }
+.wf-toast--error   { border-left-color: var(--color-error); }
+
+.wf-toast-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.wf-toast--info .wf-toast-tag    { background: var(--color-accent); color: var(--color-accent-ink); }
+.wf-toast--success .wf-toast-tag { background: var(--color-success); color: #ffffff; }
+.wf-toast--warning .wf-toast-tag { background: var(--color-accent-2); color: oklch(16% 0.014 262); }
+.wf-toast--error .wf-toast-tag   { background: var(--color-error); color: #ffffff; }
+
+.wf-toast-msg {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.38;
+  word-break: break-word;
+  color: var(--color-ink);
+}
+
+.wf-toast-close {
+  background: transparent;
+  border: none;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wf-toast-close:hover {
+  color: var(--color-ink);
+}
+
+/* Swipe Actions + Delete Collapse for Registry Rows */
+.wf-swipe-actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.wf-swipe-reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 68px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-error);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  border: var(--rule-hair) solid var(--color-ink);
+  cursor: pointer;
+  z-index: 0;
+}
+
+.wf-swipe-reveal:hover {
+  filter: brightness(0.92);
+}
+
+.wf-swipe-front {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-paper-3);
+  padding: 2px 0;
+  transition: transform 200ms var(--ease-out);
+  touch-action: pan-y;
+}
+
+tr:hover .wf-swipe-front {
+  background: var(--color-paper-2);
+}
+
+.wf-swipe-actions.is-swiped .wf-swipe-front {
+  transform: translateX(-72px);
+}
+
+tr.wf-row-collapsing > td {
+  opacity: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  border-color: transparent !important;
+  transform: translateX(-18px);
+  transition: opacity 200ms ease, transform 220ms var(--ease-out), padding 240ms var(--ease-out), line-height 240ms var(--ease-out), font-size 240ms var(--ease-out) !important;
+}
+
+tr.wf-row-collapsing > td > * {
+  max-height: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  transition: max-height 220ms var(--ease-out), opacity 160ms ease !important;
 }
 
 /* 6. Skeleton Handoff */

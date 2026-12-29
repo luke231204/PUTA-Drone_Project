@@ -8,7 +8,7 @@
     "date_end": "2025-05-10",
     "time_start": "08:00 WIB",
     "time_end": "18:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": 492,
     "coordinates": [
       [
         -3.616506,
@@ -40,7 +40,7 @@
     "created_at": "2026-09-07T14:25:42.106066+00:00",
     "notam_file": null,
     "notam_reference": null,
-    "altitude_ceiling_note": null
+    "altitude_ceiling_note": "150 m AGL / 492 ft (from permit text)"
   },
   {
     "permit_id": "AU.307/2/11/DNP-2025",
@@ -299,7 +299,7 @@
     "date_end": "2026-12-14",
     "time_start": "06:00 WIB",
     "time_end": "18:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Muhammad Yusni",
@@ -325,7 +325,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ismanto",
@@ -350,7 +350,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Hendri Boy",
@@ -375,7 +375,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ismanto",
@@ -400,7 +400,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ismanto",
@@ -425,7 +425,7 @@
     "date_end": "2026-04-30",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Galdencia Rezah Josiana"
@@ -450,7 +450,7 @@
     "date_end": "2026-12-22",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Juanda Ambarita",
@@ -476,7 +476,7 @@
     "date_end": "2027-12-31",
     "time_start": "09:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Muhammad Yusni",
@@ -502,7 +502,7 @@
     "date_end": "2026-01-16",
     "time_start": "07:00 WIB",
     "time_end": "17:30 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Dandung Septyawan"
@@ -526,7 +526,7 @@
     "date_end": "2024-09-30",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Gilang Akhyuta",
@@ -553,7 +553,7 @@
     "date_end": "2024-09-30",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Gilang Akhyuta",
@@ -580,7 +580,7 @@
     "date_end": "2024-09-11",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Muhammad Aulia Rahman",
@@ -607,7 +607,7 @@
     "date_end": "2024-06-09",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Dikarenakan Alasan Masa",
@@ -634,7 +634,7 @@
     "date_end": "2024-10-03",
     "time_start": "08:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Dikarenakan Alasan Masa",
@@ -660,7 +660,7 @@
     "date_end": "2024-08-09",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Heri Budi Wibowo",
@@ -685,7 +685,7 @@
     "date_end": "2024-10-31",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Abdul Malik Ardhofi"
@@ -709,7 +709,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "15:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ismanto",
@@ -800,7 +800,7 @@
     "date_end": "2026-07-16",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Randu Prayaoga Putra",
@@ -830,7 +830,7 @@
     "date_end": "2026-06-14",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Muhammad Miftahudin"
@@ -981,7 +981,7 @@
     "date_end": "2024-10-31",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Indra",
@@ -1008,7 +1008,7 @@
     "date_end": "2024-10-31",
     "time_start": "18:00 WIB",
     "time_end": "05:59 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Abdul Malik Ardhofi"
@@ -1032,7 +1032,7 @@
     "date_end": "2024-10-31",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Indra",
@@ -1060,7 +1060,7 @@
     "date_end": "2024-11-30",
     "time_start": "08:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Imsis-djpu.dephub.go.idapproval-opsapprovalprintidnzezdzinzyotcxmtjkytezmgziyzyywjkotmmgu"
@@ -1084,7 +1084,7 @@
     "date_end": "2025-06-13",
     "time_start": "08:00",
     "time_end": "17:00",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": 1640,
     "coordinates": [],
     "pilot_name": [
       "Ryan Nugraha",
@@ -1138,7 +1138,7 @@
     "created_at": "2026-06-24T07:52:14.86508+00:00",
     "notam_file": null,
     "notam_reference": null,
-    "altitude_ceiling_note": null
+    "altitude_ceiling_note": "1640 ft (from permit text)"
   },
   {
     "permit_id": "0017/APPROVAL-PUTA/DNP-2026",
@@ -1149,7 +1149,7 @@
     "date_end": "2026-07-05",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Hayudimas Raihan",
@@ -1181,7 +1181,7 @@
     "date_end": "2025-05-10",
     "time_start": "08:00 WIB",
     "time_end": "18:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Billy Silaen",
@@ -1206,7 +1206,7 @@
     "date_end": "2026-04-20",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Yan Ferdiansyah",
@@ -1236,7 +1236,7 @@
     "date_end": "2026-04-30",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Galdencia Rezah Josiana"
@@ -1261,7 +1261,7 @@
     "date_end": "2026-04-30",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Galdencia Rezah Josiana"
@@ -1286,7 +1286,7 @@
     "date_end": "2024-11-10",
     "time_start": "08:00",
     "time_end": "17:00",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [
       [
         [
@@ -1420,7 +1420,7 @@
     "date_end": "2024-10-31",
     "time_start": "00:07 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Abdul Malik Ardhofi",
@@ -1576,7 +1576,7 @@
     "date_end": "2026-06-10",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ismanto",
@@ -1775,7 +1775,7 @@
     "date_end": "2025-05-10",
     "time_start": "08:00 WIB",
     "time_end": "18:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Billy Silaen",
@@ -1800,7 +1800,7 @@
     "date_end": "2024-10-31",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Indra",
@@ -1828,7 +1828,7 @@
     "date_end": "2025-06-13",
     "time_start": "08:00",
     "time_end": "17:00",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": 1640,
     "coordinates": [],
     "pilot_name": [
       "Ryan Nugaha L",
@@ -1881,7 +1881,7 @@
     "created_at": "2026-06-24T07:52:14.86508+00:00",
     "notam_file": null,
     "notam_reference": null,
-    "altitude_ceiling_note": null
+    "altitude_ceiling_note": "1640 ft (from permit text)"
   },
   {
     "permit_id": "0182/APPROVAL-PUTA/DNP-2026",
@@ -1892,7 +1892,7 @@
     "date_end": "2026-08-21",
     "time_start": "07:30 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Dandung Septyawan"
@@ -1916,7 +1916,7 @@
     "date_end": "2026-12-31",
     "time_start": "09:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Faisal Febrianto Dwi Al Fazar"
@@ -1940,7 +1940,7 @@
     "date_end": "2026-06-19",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Resa Kurniawan Siswanto"
@@ -1964,7 +1964,7 @@
     "date_end": "2026-11-06",
     "time_start": "08:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Ronnie Widyasmara"
@@ -1988,7 +1988,7 @@
     "date_end": "2026-12-31",
     "time_start": "07:00 WIB",
     "time_end": "17:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Maheswara Rifky Pasopati"
@@ -2012,7 +2012,7 @@
     "date_end": "2026-08-22",
     "time_start": "08:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Baharudin Ahmad"
@@ -2036,7 +2036,7 @@
     "date_end": "2026-12-31",
     "time_start": "08:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Kaivalia Biantoro"
@@ -2060,7 +2060,7 @@
     "date_end": "2026-12-31",
     "time_start": "08:00 WIB",
     "time_end": "16:00 WIB",
-    "max_altitude_ft": 400,
+    "max_altitude_ft": null,
     "coordinates": [],
     "pilot_name": [
       "Mohammad Nurhenda Firdaus"
@@ -2261,5 +2261,160 @@
     "notam_file": "B0838_26 NOTAMN - PT Halo Indah Permai - 0275.pdf",
     "notam_reference": "B0838/26 NOTAMN",
     "altitude_ceiling_note": "500FT AMSL"
+  },
+  {
+    "permit_id": "0400/APPROVAL-PUTA/DNP-2026",
+    "operator_name": "PT SOLUSI ENERGY NUSANTARA",
+    "location": "Aoi Sumatera",
+    "year": 2026,
+    "date_start": "2026-09-08",
+    "date_end": "2026-11-24",
+    "time_start": "07:00 WIB",
+    "time_end": "17:30 WIB",
+    "max_altitude_ft": null,
+    "coordinates": [],
+    "pilot_name": [
+      "MUHAMMAD ZAKI ALFARIZI (Exp. 18 Mar 2027)",
+      "CHOERUL ROHMAN (Exp. 10 Mar 2027)",
+      "ARIEF MAULANA BARKAH (Exp. 22 Apr 2027)"
+    ],
+    "puta_registry": [
+      "JK-51-3-XQY (Exp. 24 Jun 2029)"
+    ],
+    "file_name": "2026 - PT SOLUSI ENERGY NUSANTARA - Aoi Sumatera - 0400.pdf",
+    "issued_date": "2026-09-08",
+    "pic_contact": "085117330950",
+    "purpose": "Pemetaan Pekerjaan survei LiDAR dan fotogrametri untuk pemetaan koridor Right of Way (RoW).",
+    "airnav_assessment_ref": "571/G/04/LPPNPI/KMP/IX/2026",
+    "insurance": "PT Asuransi MSIG Indonesia"
+  },
+  {
+    "permit_id": "0409/APPROVAL-PUTA/DNP-2026",
+    "operator_name": "Halo Indah Permai",
+    "location": "Surveillance Sinarmas T6",
+    "year": 2026,
+    "date_start": "2026-09-09",
+    "date_end": "2026-12-09",
+    "time_start": "08:00 WIB",
+    "time_end": "17:00 WIB",
+    "max_altitude_ft": null,
+    "coordinates": [],
+    "pilot_name": [
+      "RANDU PRAYAOGA PUTRA (Exp. 09 Dec 2026)",
+      "YAN FERDIANSYAH (Exp. 27 Jul 2027)",
+      "MUHAMMAD SYAFAAT (Exp. 27 Mar 2027)",
+      "FERDI HARYONO (Exp. 19 Aug 2027)"
+    ],
+    "puta_registry": [
+      "BT-58-3-BTH (Exp. 21 Nov 2028)",
+      "JK-53-3-WVI (Exp. 23 Oct 2027)",
+      "BT-58-3-ETU (Exp. 01 Sep 2027)",
+      "BT-58-3-AYT (Exp. 04 Sep 2028)",
+      "BT-58-3-UJK (Exp. 28 May 2029)",
+      "BT-58-3-RYU (Exp. 11 Jul 2028)"
+    ],
+    "file_name": "2026 - Halo Indah Permai - Surveillance Sinarmas T6 - 0409.pdf",
+    "issued_date": "2026-09-08",
+    "pic_contact": "081212030002",
+    "purpose": "Lainnya Pemantauan Potensi Kebakaran Hutan",
+    "airnav_assessment_ref": "550/G/04/LPPNPI/KMP/IX/2026",
+    "insurance": "PT Jasaraharja Putera"
+  },
+  {
+    "permit_id": "0461/APPROVAL-PUTA/DNP-2026",
+    "operator_name": "PT. HUTAMA KARYA",
+    "location": "Area Betung - Jambi - Palembang",
+    "year": 2026,
+    "date_start": "2026-10-13",
+    "date_end": "2027-04-28",
+    "time_start": "08:00 WIB",
+    "time_end": "18:00 WIB",
+    "max_altitude_ft": null,
+    "coordinates": [],
+    "pilot_name": [
+      "SHEVA AULIA RAHMAN (Exp. 13 May 2027)",
+      "ANTONIUS TAMBUNAN (Exp. 28 Apr 2027)"
+    ],
+    "puta_registry": [
+      "JT-76-2-FQM (Exp. 17 Jul 2029)"
+    ],
+    "file_name": "2026 - PT. HUTAMA KARYA - Area Betung - Jambi - Palembang - 0461.pdf",
+    "issued_date": "2026-10-13",
+    "pic_contact": "081211944205",
+    "purpose": "Pemetaan Pemetaan Topografi",
+    "airnav_assessment_ref": "676/G/04/LPPNPI/KMP/X/2026",
+    "insurance": "PT. ASURANSI SINAR MAS"
+  },
+  {
+    "permit_id": "0507/APPROVAL-PUTA/DNP-2026",
+    "operator_name": "PT. Riau Andalan Pulp and Paper",
+    "location": "Blok F",
+    "year": 2026,
+    "date_start": "2026-10-30",
+    "date_end": "2026-12-31",
+    "time_start": "09:00 WIB",
+    "time_end": "16:00 WIB",
+    "max_altitude_ft": null,
+    "coordinates": [],
+    "pilot_name": [
+      "YUSRIKI RAHMI (Exp. 28 Aug 2027)",
+      "RICHIE ERARI (Exp. 14 Sep 2027)",
+      "JUANTO (Exp. 09 Sep 2027)",
+      "RICKI MENO PRANATA SINURAT (Exp. 28 Aug 2027)",
+      "DEFRIANTO (Exp. 14 Sep 2027)",
+      "RONALD ELGA NATHANAEL TELAUMBANUA (Exp. 01 Sep 2027)",
+      "B. JOSE SURYA ARGAWINATA (Exp. 21 Sep 2027)",
+      "FARREL PASKALIS (Exp. 19 Aug 2027)",
+      "TEGUH CHRISTIAN HUTAPEA (Exp. 08 Sep 2027)",
+      "KHAIRUL AKBAR (Exp. 02 Sep 2027)",
+      "IVAN YUDHA SAPUTRA (Exp. 08 Sep 2027)",
+      "EKO ADE PUTRA (Exp. 02 Sep 2027)",
+      "HERWINDA AMANSAH SARAGIH (Exp. 27 Aug 2027)",
+      "FERRI IRAWAN (Exp. 24 Sep 2027)",
+      "ZULMEN KHAIRA (Exp. 02 Sep 2027)",
+      "M.NUR FAJRI (Exp. 31 Aug 2027)",
+      "AHMAD ZARKHONI (Exp. 27 Aug 2027)",
+      "JOEL IRWANTO NAINGGOLAN (Exp. 31 Aug 2027)",
+      "BENEDICT (Exp. 02 Oct 2027)",
+      "ABDUL RAHMAN (Exp. 26 Aug 2027)",
+      "RIYAN USTIAWAN (Exp. 02 Sep 2027)",
+      "M.FADLY (Exp. 27 Aug 2027)",
+      "EKO PRASETYO (Exp. 02 Oct 2027)",
+      "M.AGUNG PRATAMA (Exp. 02 Oct 2027)",
+      "JIHAN KHOLILA (Exp. 23 Oct 2026)",
+      "EDRI MULYADI (Exp. 25 Oct 2026)"
+    ],
+    "puta_registry": [
+      "RI-18-3-WBA (Exp. 04 Sep 2028)",
+      "RI-19-3-SHF (Exp. 06 Oct 2028)",
+      "RI-19-3-HKT (Exp. 22 Sep 2028)",
+      "RI-19-3-YKH (Exp. 04 Sep 2028)",
+      "SU- 29-3-KYG (Exp. 22 Sep 2028)",
+      "RI-18-3-KRM (Exp. 11 Nov 2028)",
+      "RI-19-3-LNW (Exp. 17 Dec 2028)",
+      "RI-19-3-JZE (Exp. 25 Mar 2029)",
+      "SU- 24-3-NGF (Exp. 06 Apr 2029)",
+      "RI-19-3-EZC (Exp. 22 Sep 2028)",
+      "RI-19-3-STA (Exp. 30 Sep 2028)",
+      "RI-19-3-SBW (Exp. 04 Nov 2028)",
+      "RI-19-3- LBC (Exp. 22 Sep 2028)",
+      "RI-19-3-UZD (Exp. 24 Sep 2028)",
+      "RI-19-3-SCT (Exp. 27 Aug 2028)",
+      "RI-19-3-RDG (Exp. 22 Sep 2028)",
+      "RI-19-3- ONH (Exp. 22 Sep 2028)",
+      "RI-19-3-YNX (Exp. 22 Sep 2028)",
+      "RI-19-3-PMK (Exp. 22 Sep 2028)",
+      "RI-19-3-RSJ (Exp. 22 Sep 2028)",
+      "RI-19-2- SZC (Exp. 22 Sep 2028)",
+      "RI-19-3-MQS (Exp. 22 Sep 2028)",
+      "RI-19-3-EFO (Exp. 22 Sep 2028)",
+      "RI-19-3-XUV (Exp. 22 Sep 2028)"
+    ],
+    "file_name": "2026 - PT. Riau Andalan Pulp and Paper - Blok F - 0507.pdf",
+    "issued_date": "2026-10-30",
+    "pic_contact": "085271332329",
+    "purpose": "Pemotretan / Foto Udara Untuk monitoring pertumbuhan tanaman",
+    "airnav_assessment_ref": "222/G/03/LPPNPI/KMP.05.02/X/2026",
+    "insurance": "Growing Trees Insurance"
   }
 ]

@@ -44,6 +44,33 @@ function getPermitSorties(permitId) {
   return permitFlightSorties[permitId] || [];
 }
 
+async function syncSortiesFromCloud() {
+  if (!window.api || !window.api.loadSorties) return;
+  try {
+    const res = await window.api.loadSorties();
+    if (!res || !res.success || !res.sorties) return;
+    let merged = 0;
+    Object.entries(res.sorties).forEach(([permitId, list]) => {
+      if (!Array.isArray(list) || list.length === 0) return;
+      const existing = permitFlightSorties[permitId] || [];
+      const byId = new Map(existing.map(s => [String(s.id), s]));
+      list.forEach(remote => {
+        const local = byId.get(String(remote.id));
+        byId.set(String(remote.id), local ? { ...local, ...remote, filePath: local.filePath } : remote);
+        merged++;
+      });
+      permitFlightSorties[permitId] = Array.from(byId.values());
+    });
+    if (merged > 0) {
+      saveSortiesToStorage();
+      if (selectedPermit) renderInspector(selectedPermit);
+      console.log(`Synced ${merged} flight sortie(s) from Supabase.`);
+    }
+  } catch (err) {
+    console.warn('Cloud sortie sync skipped:', err);
+  }
+}
+
 async function bootstrapSampleSorties() {
   const sampleKey = '0016/APPROVAL-PUTA/DNP-2026';
   try {
@@ -1094,6 +1121,7 @@ async function loadAndRenderData() {
 
     // Bootstrap sample sorties (e.g. PT Timah Bangka) if not already loaded
     await bootstrapSampleSorties();
+    syncSortiesFromCloud();
 
     // Sort permits by year desc, then permit ID
     permits.sort((a, b) => b.year - a.year || a.permit_id.localeCompare(b.permit_id));
@@ -1336,16 +1364,97 @@ function setupEventListeners() {
   const selectedPdfName = document.getElementById('selected-pdf-name');
   if (btnSelectPdf && inputPdfFile) {
     btnSelectPdf.addEventListener('click', () => inputPdfFile.click());
-    inputPdfFile.addEventListener('change', (e) => {
+    inputPdfFile.addEventListener('change', async (e) => {
       const file = e.target.files[0];
+      const statusEl = document.getElementById('pdf-autofill-status');
       if (file) {
         selectedPdfName.textContent = file.name;
-        selectedPdfName.classList.remove('italic', 'text-gray-500');
-        selectedPdfName.classList.add('text-gray-800', 'font-bold');
+        selectedPdfName.classList.remove('italic', 'text-gray-500', 'text-slate-500');
+        selectedPdfName.classList.add('text-slate-900', 'font-bold');
+
+        const filePath = (window.api && window.api.getPathForFile)
+          ? window.api.getPathForFile(file)
+          : (file.path || '');
+
+        if (filePath && window.api && window.api.parsePermitPdf) {
+          if (statusEl) {
+            statusEl.textContent = 'Reading PDF and auto-filling fields...';
+            statusEl.className = 'text-[10px] font-bold text-slate-600';
+          }
+          try {
+            const res = await window.api.parsePermitPdf(filePath);
+            if (res && res.success && res.fields) {
+              const f = res.fields;
+              let filled = 0;
+              const setVal = (id, val) => {
+                if (val === undefined || val === null || val === '') return;
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (el.tagName === 'SELECT') {
+                  const strVal = String(val);
+                  if (!Array.from(el.options).some(o => o.value === strVal)) {
+                    const opt = document.createElement('option');
+                    opt.value = strVal;
+                    opt.textContent = strVal;
+                    el.prepend(opt);
+                  }
+                }
+                el.value = String(val);
+                filled++;
+              };
+
+              setVal('input-permit-id', f.permit_id);
+              setVal('input-year', f.year);
+              setVal('input-operator', f.operator_name);
+              setVal('input-location', f.location);
+              setVal('input-date-start', f.date_start);
+              setVal('input-date-end', f.date_end);
+              setVal('input-time-start', f.time_start);
+              setVal('input-time-end', f.time_end);
+              setVal('input-altitude', f.max_altitude_ft);
+              if (Array.isArray(f.pilot_name) && f.pilot_name.length) setVal('input-pilots', f.pilot_name.join(', '));
+              if (Array.isArray(f.puta_registry) && f.puta_registry.length) setVal('input-registry', f.puta_registry.join(', '));
+
+              const hasDnp = f.issued_date || f.pic_contact || f.purpose || f.airnav_assessment_ref || f.insurance;
+              setVal('input-issued-date', f.issued_date);
+              setVal('input-pic-contact', f.pic_contact);
+              setVal('input-purpose', f.purpose);
+              setVal('input-airnav-ref', f.airnav_assessment_ref);
+              setVal('input-insurance', f.insurance);
+
+              if (hasDnp) {
+                const detailsEl = document.querySelector('#add-permit-form details');
+                if (detailsEl) detailsEl.open = true;
+              }
+
+              if (statusEl) {
+                if (filled > 0) {
+                  statusEl.textContent = `Auto-filled ${filled} fields from PDF. Review and edit before saving.`;
+                  statusEl.className = 'text-[10px] font-bold text-blue-700';
+                } else {
+                  statusEl.textContent = res.warning || 'Could not detect fields in PDF. Fill manually.';
+                  statusEl.className = 'text-[10px] font-bold text-amber-700';
+                }
+              }
+            } else if (statusEl) {
+              statusEl.textContent = (res && res.error) ? `PDF read failed: ${res.error}` : 'Could not read PDF. Fill manually.';
+              statusEl.className = 'text-[10px] font-bold text-red-700';
+            }
+          } catch (err) {
+            if (statusEl) {
+              statusEl.textContent = `PDF read failed: ${err.message || err}`;
+              statusEl.className = 'text-[10px] font-bold text-red-700';
+            }
+          }
+        }
       } else {
         selectedPdfName.textContent = "No file chosen";
-        selectedPdfName.classList.add('italic', 'text-gray-500');
-        selectedPdfName.classList.remove('text-gray-800', 'font-bold');
+        selectedPdfName.classList.add('text-slate-500');
+        selectedPdfName.classList.remove('text-slate-900', 'font-bold');
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+        }
       }
     });
   }
@@ -2081,7 +2190,7 @@ function renderDashboard() {
             mapShape = L.circle(fallbackCoords, {
               color: color,
               fillColor: color,
-              fillOpacity: isSelected ? 0.25 : (isDimmed ? 0.03 : 0.15),
+              fillOpacity: isSelected ? 0.25 : (isDimmed ? 0.03 : 0.08),
               opacity: strokeOpacity,
               weight: weight,
               radius: 6000 // 6 kilometers approximate radius
@@ -2091,6 +2200,9 @@ function renderDashboard() {
 
         if (mapShape) {
           mapShape.addTo(map);
+          // Keep broad approximate fallback circles behind official polygons so they never swallow clicks
+          if (isFallback && !isSelected) mapShape.bringToBack();
+          else if (!isFallback && (isSelected || status === 'ACTIVE' || status === 'OFF_HOURS')) mapShape.bringToFront();
 
           // Popup content
           let coordBadge = '';
@@ -2185,7 +2297,7 @@ function renderDashboard() {
       </div>
       <div class="flex justify-between text-[10px] text-gray-400 mt-2 pt-2 border-t border-black/5 font-semibold">
         <span>Year: ${permit.year}</span>
-        <span>Alt Limit: ${permit.max_altitude_ft} ft</span>
+        <span>Alt Limit: ${permit.max_altitude_ft ? permit.max_altitude_ft + ' ft' : 'No data'}</span>
       </div>
     `;
 
@@ -2558,7 +2670,7 @@ function renderInspector() {
         </div>
         <div class="min-w-0 space-y-1">
           <div class="text-[10.5px]" style="color: var(--color-muted);">${sortieAudit.hasSorties ? '3D Corridor Adherence' : 'Authorized Limit'}</div>
-          <div class="text-sm font-extrabold leading-snug" style="color: var(--color-ink);">${sortieAudit.hasSorties ? `${sortieAudit.corridorAdherencePct}% In-Bounds` : `${permit.max_altitude_ft} ft AGL`}</div>
+          <div class="text-sm font-extrabold leading-snug" style="color: var(--color-ink);">${sortieAudit.hasSorties ? `${sortieAudit.corridorAdherencePct}% In-Bounds` : (permit.max_altitude_ft ? `${permit.max_altitude_ft} ft AGL` : 'No data')}</div>
           <div id="radial-desc-container" class="text-[11px] leading-snug" style="color: var(--color-muted);">
             <span id="radial-percent-desc"></span>
           </div>
@@ -2645,7 +2757,7 @@ function renderInspector() {
         </div>
         <div class="wf-insp-kv">
           <span class="wf-insp-label">Current Ceiling</span>
-          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
+          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || (permit.max_altitude_ft ? permit.max_altitude_ft + ' ft' : 'No data')}</span>
         </div>
         <div class="wf-insp-kv">
           <span class="wf-insp-label">Boundary Vertices</span>
@@ -2659,7 +2771,7 @@ function renderInspector() {
         </div>
         <div class="wf-insp-kv">
           <span class="wf-insp-label">Airspace Ceiling</span>
-          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
+          <span class="wf-insp-value font-bold" style="color: var(--color-accent);">${permit.altitude_ceiling_note || (permit.max_altitude_ft ? permit.max_altitude_ft + ' ft' : 'No data')}</span>
         </div>
         <div class="wf-insp-kv">
           <span class="wf-insp-label">Boundary Vertices</span>
@@ -2673,7 +2785,7 @@ function renderInspector() {
         </div>
         <div class="wf-insp-kv">
           <span class="wf-insp-label">Airspace Ceiling</span>
-          <span class="wf-insp-value font-bold">${permit.altitude_ceiling_note || permit.max_altitude_ft + ' ft'}</span>
+          <span class="wf-insp-value font-bold">${permit.altitude_ceiling_note || (permit.max_altitude_ft ? permit.max_altitude_ft + ' ft' : 'No data')}</span>
         </div>
         <p class="text-[11px] pt-1" style="color: var(--color-muted);">AirNav NOTAM pending. Attach the NOTAM PDF above once published.</p>
       </div>` : ''))}
@@ -2846,6 +2958,21 @@ function renderInspector() {
               <button type="button" class="btn-studio-sortie py-1.5 px-2 text-[11px] font-bold" style="border: 2px solid var(--color-ink); background: var(--color-paper-2); color: var(--color-ink);" data-sortie-id="${s.id}">
                 Flight Studio
               </button>
+            </div>
+
+            <div class="pt-1 border-t border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                ${s.raw_file_url
+                  ? `<button type="button" class="btn-open-drive-log text-[10.5px] font-bold hover:underline" style="color: var(--color-accent);" data-url="${String(s.raw_file_url).replace(/"/g, '&quot;')}">Open Raw Log (Drive)</button>`
+                  : `<span class="text-[10.5px]" style="color: var(--color-muted);">No raw Drive link</span>`}
+                <button type="button" class="btn-toggle-drive-input text-[10px] font-bold px-1.5 py-0.5 border border-slate-300" style="color: var(--color-ink);" data-sortie-id="${s.id}">
+                  ${s.raw_file_url ? 'Edit Link' : '+ Drive Link'}
+                </button>
+              </div>
+              <div id="drive-link-editor-${s.id}" class="hidden flex items-center gap-1.5">
+                <input type="url" class="drive-link-input flex-1 px-2 py-1 text-[10.5px] border border-slate-900" data-sortie-id="${s.id}" value="${String(s.raw_file_url || '').replace(/"/g, '&quot;')}" placeholder="https://drive.google.com/..." />
+                <button type="button" class="btn-save-drive-link px-2 py-1 text-[10px] font-bold bg-slate-900 text-white" data-sortie-id="${s.id}">Save</button>
+              </div>
             </div>
           </div>`;
         }).join('')}
@@ -3028,6 +3155,55 @@ function renderInspector() {
     }
   });
 
+  document.querySelectorAll('.btn-open-drive-log').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const url = btn.getAttribute('data-url');
+      if (url && window.api && window.api.openExternalUrl) {
+        window.api.openExternalUrl(url);
+      }
+    });
+  });
+
+  document.querySelectorAll('.btn-toggle-drive-input').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sId = btn.getAttribute('data-sortie-id');
+      const editor = document.getElementById(`drive-link-editor-${sId}`);
+      if (editor) {
+        editor.classList.toggle('hidden');
+        const input = editor.querySelector('input');
+        if (input && !editor.classList.contains('hidden')) input.focus();
+      }
+    });
+  });
+
+  document.querySelectorAll('.btn-save-drive-link').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sId = btn.getAttribute('data-sortie-id');
+      const editor = document.getElementById(`drive-link-editor-${sId}`);
+      const input = editor ? editor.querySelector('input') : null;
+      const val = (input?.value || '').trim();
+      if (val && !/^https?:\/\//i.test(val)) {
+        showToast('Please paste a valid https:// Google Drive link.', 'warning');
+        return;
+      }
+      const list = permitFlightSorties[permit.permit_id] || [];
+      const target = list.find(x => String(x.id) === String(sId));
+      if (target) {
+        target.raw_file_url = val;
+        saveSortiesToStorage();
+        if (window.api && window.api.updateSortieRawUrl) {
+          const res = await window.api.updateSortieRawUrl(sId, val);
+          if (res && !res.success && !res.offline) {
+            showToast(`Saved locally. Cloud link update failed: ${res.error}`, 'warning');
+          } else {
+            showToast(val ? 'Google Drive raw log link saved.' : 'Drive link cleared.', 'success');
+          }
+        }
+        renderInspector(selectedPermit);
+      }
+    });
+  });
+
   // Wire up conflict airspace compare buttons
   document.querySelectorAll('.btn-compare-conflict').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3146,56 +3322,69 @@ function startCountdown(permit, initialStatus) {
   countdownInterval = setInterval(updateTimer, 1000);
 }
 
-// Helper to show Apple-style notification toasts
+// Wayfind bottom-right Toast Stack (solid square cards, hover-pause, max 4 visible)
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
-  const toast = document.createElement('div');
+  const kind = ['success', 'warning', 'error', 'info'].includes(type) ? type : 'info';
+  const labels = { info: 'INFO', success: 'OK', warning: 'WARN', error: 'ERR' };
+  const duration = (kind === 'error' || kind === 'warning') ? 6500 : 4000;
 
-  let bgClass = 'bg-white/95 border-black/5 text-[#2a2334]';
-  let icon = `
-    <svg class="w-4 h-4 text-sky-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-    </svg>
-  `;
-
-  if (type === 'success') {
-    bgClass = 'bg-emerald-50/95 border-emerald-200 text-emerald-800';
-    icon = `
-      <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-      </svg>
-    `;
-  } else if (type === 'error') {
-    bgClass = 'bg-red-50/95 border-red-200 text-red-800';
-    icon = `
-      <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-      </svg>
-    `;
+  // Keep stack compact (max 4 visible toasts)
+  const existing = container.querySelectorAll('.wf-toast:not(.is-leaving)');
+  if (existing.length >= 4) {
+    const oldest = existing[0];
+    oldest.classList.add('is-leaving');
+    setTimeout(() => oldest.remove(), 180);
   }
 
-  toast.className = `flex items-center gap-2.5 px-4 py-3 border rounded-2xl shadow-xl backdrop-blur-md transition-all duration-300 transform translate-y-[-20px] opacity-0 pointer-events-auto ${bgClass}`;
-  toast.innerHTML = `
-    ${icon}
-    <span class="text-xs font-bold">${message}</span>
-  `;
+  const toast = document.createElement('div');
+  toast.className = `wf-toast wf-toast--${kind}`;
+  toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
 
+  const tag = document.createElement('span');
+  tag.className = 'wf-toast-tag';
+  tag.textContent = labels[kind];
+
+  const msg = document.createElement('span');
+  msg.className = 'wf-toast-msg';
+  msg.textContent = String(message ?? '');
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'wf-toast-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss notification');
+  closeBtn.textContent = '×';
+
+  toast.appendChild(tag);
+  toast.appendChild(msg);
+  toast.appendChild(closeBtn);
   container.appendChild(toast);
 
-  // Trigger animation next tick
-  requestAnimationFrame(() => {
-    toast.className = toast.className.replace('translate-y-[-20px] opacity-0', 'translate-y-0 opacity-100');
-  });
+  let timer = null;
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timer);
+    toast.classList.remove('is-visible');
+    toast.classList.add('is-leaving');
+    setTimeout(() => toast.remove(), 200);
+  };
+  const startTimer = () => {
+    clearTimeout(timer);
+    timer = setTimeout(dismiss, duration);
+  };
 
-  // Remove toast after 4 seconds
-  setTimeout(() => {
-    toast.className = toast.className.replace('translate-y-0 opacity-100', 'translate-y-[-20px] opacity-0');
-    setTimeout(() => {
-      toast.remove();
-    }, 300);
-  }, 4000);
+  closeBtn.addEventListener('click', dismiss);
+  toast.addEventListener('mouseenter', () => clearTimeout(timer));
+  toast.addEventListener('mouseleave', () => { if (!dismissed) startTimer(); });
+
+  requestAnimationFrame(() => {
+    toast.classList.add('is-visible');
+    startTimer();
+  });
 }
 
 function openAddPermitModal() {
@@ -3207,13 +3396,20 @@ function openAddPermitModal() {
   form.reset();
   document.getElementById('form-error-alert').classList.add('hidden');
 
-  // Reset selected file label
+  // Reset selected file label and auto-fill status
   const selectedPdfName = document.getElementById('selected-pdf-name');
   if (selectedPdfName) {
     selectedPdfName.textContent = "No file chosen";
-    selectedPdfName.classList.add('italic', 'text-gray-500');
-    selectedPdfName.classList.remove('text-gray-800', 'font-bold');
+    selectedPdfName.classList.add('text-slate-500');
+    selectedPdfName.classList.remove('text-slate-900', 'font-bold');
   }
+  const autofillStatus = document.getElementById('pdf-autofill-status');
+  if (autofillStatus) {
+    autofillStatus.textContent = '';
+    autofillStatus.classList.add('hidden');
+  }
+  const detailsEl = document.querySelector('#add-permit-form details');
+  if (detailsEl) detailsEl.open = false;
 
   // Set default values
   const todayStr = new Date().toISOString().split('T')[0];
@@ -3221,7 +3417,7 @@ function openAddPermitModal() {
   document.getElementById('input-date-end').value = todayStr;
   document.getElementById('input-time-start').value = "07.00 WIB";
   document.getElementById('input-time-end').value = "17.30 WIB";
-  document.getElementById('input-altitude').value = "400";
+  document.getElementById('input-altitude').value = "";
 
   modal.classList.remove('hidden');
   // Animate in
@@ -3255,10 +3451,19 @@ async function handleAddPermitSubmit(e) {
   const dateEnd = document.getElementById('input-date-end').value;
   const timeStart = document.getElementById('input-time-start').value.trim();
   const timeEnd = document.getElementById('input-time-end').value.trim();
-  const maxAltitudeFt = parseInt(document.getElementById('input-altitude').value) || 400;
+  const rawAlt = document.getElementById('input-altitude').value.trim();
+  const parsedAlt = rawAlt ? parseInt(rawAlt, 10) : null;
+  const maxAltitudeFt = (parsedAlt && !isNaN(parsedAlt) && parsedAlt > 0) ? parsedAlt : null;
   const coordsInput = document.getElementById('input-coords').value.trim();
   const pilotsInput = document.getElementById('input-pilots').value.trim();
   const registryInput = document.getElementById('input-registry').value.trim();
+  const notamRef = (document.getElementById('input-notam-ref')?.value || '').trim();
+  const ceilingNote = (document.getElementById('input-ceiling-note')?.value || '').trim();
+  const issuedDate = (document.getElementById('input-issued-date')?.value || '').trim();
+  const picContact = (document.getElementById('input-pic-contact')?.value || '').trim();
+  const purpose = (document.getElementById('input-purpose')?.value || '').trim();
+  const airnavRef = (document.getElementById('input-airnav-ref')?.value || '').trim();
+  const insurance = (document.getElementById('input-insurance')?.value || '').trim();
 
   const fileInput = document.getElementById('input-pdf-file');
   const fileObject = fileInput.files[0];
@@ -3270,7 +3475,9 @@ async function handleAddPermitSubmit(e) {
     return;
   }
 
-  const localFilePath = fileObject.path;
+  const localFilePath = (window.api && window.api.getPathForFile)
+    ? window.api.getPathForFile(fileObject)
+    : (fileObject.path || '');
 
   // Basic Validations
   if (!permitId || !operatorName || !location || !dateStart || !dateEnd || !timeStart || !timeEnd || !localFilePath) {
@@ -3334,13 +3541,24 @@ async function handleAddPermitSubmit(e) {
     puta_registry: puta_registry,
     file_name: "" // backend will auto-generate and fill this standardized name
   };
+  if (notamRef) newPermit.notam_reference = notamRef;
+  if (ceilingNote) newPermit.altitude_ceiling_note = ceilingNote;
+  if (issuedDate) newPermit.issued_date = issuedDate;
+  if (picContact) newPermit.pic_contact = picContact;
+  if (purpose) newPermit.purpose = purpose;
+  if (airnavRef) newPermit.airnav_assessment_ref = airnavRef;
+  if (insurance) newPermit.insurance = insurance;
 
   // Save permit via IPC
   showToast("Saving new permission & syncing to Supabase...", "info");
   const res = await window.api.savePermit(newPermit, localFilePath);
 
   if (res && res.success) {
-    showToast("Permit saved and uploaded successfully!", "success");
+    if (res.syncError) {
+      showToast(`Saved locally. Cloud sync warning: ${res.syncError}`, "warning");
+    } else {
+      showToast("Permit saved and uploaded successfully!", "success");
+    }
     closeAddPermitModal();
     // Reload dashboard to show the new permit
     setTimeout(() => {
@@ -3369,7 +3587,7 @@ function calculateTrackDistanceKm(points) {
 // Helper to resolve operational ceiling reference (NOTAM AMSL prioritized over standard AGL)
 function getPermitCeilingReference(permit) {
   if (!permit) {
-    return { limit: 400, datum: 'AGL', label: '400 ft AGL', isAmsl: false };
+    return { limit: null, datum: null, label: 'No ceiling data', isAmsl: false };
   }
 
   const note = (permit.altitude_ceiling_note || '').toUpperCase();
@@ -3378,22 +3596,33 @@ function getPermitCeilingReference(permit) {
   // 1. Check for explicit AMSL / MSL clause in NOTAM or ceiling note
   if (note.includes('AMSL') || note.includes('MSL')) {
     const match = note.match(/(\d+)\s*(?:FT|M)?\s*(?:AMSL|MSL)/i);
-    let limitVal = match ? parseInt(match[1], 10) : (permit.max_altitude_ft || 1000);
-    // If noted in meters (e.g. 655 ft MSL or meters)
-    if (note.includes(' M ') || note.endsWith(' M') || note.includes('METER')) {
+    let limitVal = match ? parseInt(match[1], 10) : (permit.max_altitude_ft ? Number(permit.max_altitude_ft) : null);
+    if (limitVal !== null && (note.includes(' M ') || note.endsWith(' M') || note.includes('METER'))) {
       if (limitVal < 500) limitVal = Math.round(limitVal * 3.28084);
     }
+    if (limitVal !== null) {
+      return {
+        limit: limitVal,
+        datum: 'AMSL',
+        label: `${limitVal} ft AMSL (NOTAM ${notamRef || 'Spec'})`,
+        isAmsl: true,
+        notamRef: notamRef
+      };
+    }
+  }
+
+  // 2. Use permit max_altitude_ft only when actually recorded (no fake 400 ft default)
+  const rawAlt = permit.max_altitude_ft;
+  const aglLimit = (rawAlt === null || rawAlt === undefined || rawAlt === '') ? null : Number(rawAlt);
+  if (aglLimit === null || isNaN(aglLimit) || aglLimit <= 0) {
     return {
-      limit: limitVal,
-      datum: 'AMSL',
-      label: `${limitVal} ft AMSL (NOTAM ${notamRef || 'Spec'})`,
-      isAmsl: true,
+      limit: null,
+      datum: null,
+      label: 'No ceiling data',
+      isAmsl: false,
       notamRef: notamRef
     };
   }
-
-  // 2. Default to permit max_altitude_ft (AGL)
-  const aglLimit = Number(permit.max_altitude_ft) || 400;
   return {
     limit: aglLimit,
     datum: 'AGL',
@@ -3832,6 +4061,13 @@ function removeSortie(permitId, sortieId) {
 
   permitFlightSorties[permitId] = permitFlightSorties[permitId].filter(s => s.id !== sortieId);
   saveSortiesToStorage();
+  if (window.api && window.api.deleteSortie) {
+    window.api.deleteSortie(sortieId).then(res => {
+      if (res && !res.success && !res.offline) {
+        console.warn('Cloud sortie delete warning:', res.error);
+      }
+    });
+  }
 
   if (activeSortieMapLayers[sortieId]) {
     if (activeSortieMapLayers[sortieId].polyline && map) map.removeLayer(activeSortieMapLayers[sortieId].polyline);
@@ -3959,6 +4195,15 @@ function addSortieToPermit(permitId, sortie) {
   }
   permitFlightSorties[permitId].push(sortie);
   saveSortiesToStorage();
+  if (window.api && window.api.saveSortie) {
+    window.api.saveSortie(permitId, sortie).then(res => {
+      if (res && res.success) {
+        showToast('Flight sortie synced to Supabase.', 'success');
+      } else if (res && !res.offline && res.error) {
+        showToast(`Sortie saved locally (cloud sync pending): ${res.error}`, 'warning');
+      }
+    });
+  }
 }
 
 function generateSortieName(permit, sortieIndex, timestamp = null) {
@@ -4581,7 +4826,7 @@ function updateEvaluationStatusUI() {
   document.getElementById('log-filename').textContent = flightLogData.filename;
 
   const altEl = document.getElementById('log-max-alt');
-  altEl.innerHTML = `${Math.round(flightLogData.maxAltitude)} ft <span class="text-[9px] text-gray-400">/ ${selectedPermit.max_altitude_ft} ft limit</span>`;
+  altEl.innerHTML = `${Math.round(flightLogData.maxAltitude)} ft <span class="text-[9px] text-gray-400">/ ${selectedPermit.max_altitude_ft ? selectedPermit.max_altitude_ft + ' ft limit' : 'no ceiling data'}</span>`;
   altEl.className = flightLogData.altCompliant ? "font-bold text-emerald-600" : "font-bold text-red-600";
 
   const speedEl = document.getElementById('log-max-speed');
@@ -7379,7 +7624,7 @@ function ulgRenderInspector(r) {
     if (compCard) compCard.className = 'p-4 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-50';
     if (compIcon) compIcon.className = 'w-9 h-9 bg-slate-900 text-white flex items-center justify-center shrink-0';
     if (compTitle) compTitle.textContent = 'Airspace Safety Audit Passed';
-    if (compDesc) compDesc.textContent = `Flight remained strictly within the 400 ft AGL ceiling (max: ${comp.max_agl_ft} ft AGL) and speed caps.`;
+    if (compDesc) compDesc.textContent = `Flight stayed within the 400 ft AGL benchmark (max: ${comp.max_agl_ft} ft AGL) and speed limits.`;
     if (badgeCeiling) {
       badgeCeiling.className = 'px-2.5 py-1 text-[10px] font-bold bg-slate-900 text-white';
       badgeCeiling.textContent = `Ceiling OK (Max ${comp.max_agl_ft} ft AGL)`;
@@ -8241,15 +8486,19 @@ function updateRadialProgress(permit, sortieAudit) {
     return;
   }
 
-  // CASE 2: No flight logs uploaded yet -> Default to 100% full authorized corridor spec
+  // CASE 2: No flight logs uploaded yet -> Honest empty state (no fake 100% green or 400 ft default)
   const ceilingSpec = getPermitCeilingReference(permit);
-  circle.style.strokeDashoffset = 0; // 100% full ring
-  circle.style.stroke = '#10b981';
-  valueLabel.innerText = '100%';
-  valueLabel.style.color = '#10b981';
-  if (labelText) labelText.innerText = 'Authorized';
+  circle.style.strokeDashoffset = circumference; // empty ring until telemetry is audited
+  circle.style.stroke = 'var(--color-muted)';
+  valueLabel.innerText = '—';
+  valueLabel.style.color = 'var(--color-muted)';
+  if (labelText) labelText.innerText = 'No Log';
   if (descLabel) {
-    descLabel.innerHTML = `Authorized 3D flight corridor up to <strong>${ceilingSpec.label}</strong>. Attach telemetry flight logs below to audit real-time 3D corridor adherence.`;
+    if (ceilingSpec.limit) {
+      descLabel.innerHTML = `Authorized ceiling: <strong>${ceilingSpec.label}</strong>. Attach a telemetry flight log below to audit adherence.`;
+    } else {
+      descLabel.innerHTML = `No altitude ceiling recorded for this permit. Attach a telemetry flight log below to audit trajectory.`;
+    }
   }
 }
 
@@ -8263,7 +8512,7 @@ async function exportUlgChartImage(format = 'png') {
   }
 
   try {
-    showToast('Rendering Ultra-HD Chart Image...', 'info');
+    showToast('Exporting chart image...', 'info');
 
     // Create high-res offscreen canvas (3x scale) for print & report fidelity
     const scale = 3;
@@ -8314,7 +8563,7 @@ window.exportUlgChartImage = exportUlgChartImage;
 // ============================================================
 // IN-APP VERSION CHECKER & CHANGELOG VIEWER (GitHub API)
 // ============================================================
-const CURRENT_APP_VERSION = '1.6.0';
+const CURRENT_APP_VERSION = '1.7.0';
 const GITHUB_REPO = 'luke231204/PUTA-Drone_Project';
 
 function openUpdateModal() {
